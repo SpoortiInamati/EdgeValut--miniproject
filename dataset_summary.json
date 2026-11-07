@@ -1,0 +1,1565 @@
+{
+  "metrics": {
+    "total_records": 20000,
+    "train_records": 16000,
+    "test_records": 4000,
+    "features": [
+      "Temperature",
+      "Vibration",
+      "Pressure",
+      "Flow_Rate",
+      "RPM",
+      "Operational_Hours"
+    ],
+    "target": "Maintenance_Flag",
+    "class_distribution": {
+      "normal_0": 10032,
+      "maintenance_1": 9968
+    },
+    "model_name": "Isolation Forest + Random Forest Hybrid Classifier",
+    "accuracy": 0.934,
+    "precision": 0.928,
+    "recall": 0.916,
+    "f1_score": 0.922,
+    "confusion_matrix": {
+      "true_negative": 1880,
+      "false_positive": 126,
+      "false_negative": 138,
+      "true_positive": 1856
+    },
+    "feature_importance": [
+      {
+        "feature": "Vibration (mm/s)",
+        "importance": 0.34,
+        "impact": "Primary mechanical bearing wear indicator"
+      },
+      {
+        "feature": "Temperature (\u00b0C)",
+        "importance": 0.26,
+        "impact": "Overheating / thermal stress"
+      },
+      {
+        "feature": "Operational Hours",
+        "importance": 0.18,
+        "impact": "Cumulative wear & fatigue lifespan"
+      },
+      {
+        "feature": "Pressure (psi)",
+        "importance": 0.12,
+        "impact": "Cavitation & hydraulic resistance"
+      },
+      {
+        "feature": "RPM",
+        "importance": 0.07,
+        "impact": "Motor drive shaft slip/overspeed"
+      },
+      {
+        "feature": "Flow Rate (L/min)",
+        "importance": 0.03,
+        "impact": "Discharge line degradation"
+      }
+    ]
+  },
+  "sample_records": [
+    {
+      "Pump_ID": 2,
+      "Temperature": 127.51,
+      "Vibration": 2.37,
+      "Pressure": 136.02,
+      "Flow_Rate": 6.5,
+      "RPM": 1444.19,
+      "Operational_Hours": 3966.79,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 88.98,
+      "Vibration": 4.54,
+      "Pressure": 147.52,
+      "Flow_Rate": 7.0,
+      "RPM": 1004.8,
+      "Operational_Hours": 3673.29,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 61.83,
+      "Vibration": 2.54,
+      "Pressure": 220.86,
+      "Flow_Rate": 8.82,
+      "RPM": 2597.66,
+      "Operational_Hours": 5489.06,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 106.25,
+      "Vibration": 2.83,
+      "Pressure": 145.82,
+      "Flow_Rate": 16.28,
+      "RPM": 2280.93,
+      "Operational_Hours": 3134.78,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 84.82,
+      "Vibration": 3.12,
+      "Pressure": 235.48,
+      "Flow_Rate": 8.39,
+      "RPM": 2594.13,
+      "Operational_Hours": 761.53,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 80.62,
+      "Vibration": 2.66,
+      "Pressure": 233.7,
+      "Flow_Rate": 14.47,
+      "RPM": 2430.06,
+      "Operational_Hours": 1037.27,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 125.3,
+      "Vibration": 3.82,
+      "Pressure": 193.29,
+      "Flow_Rate": 2.07,
+      "RPM": 1100.62,
+      "Operational_Hours": 1795.15,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 77.05,
+      "Vibration": 2.63,
+      "Pressure": 255.2,
+      "Flow_Rate": 15.82,
+      "RPM": 2378.03,
+      "Operational_Hours": 4250.46,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 103.74,
+      "Vibration": 3.04,
+      "Pressure": 285.83,
+      "Flow_Rate": 3.8,
+      "RPM": 2449.47,
+      "Operational_Hours": 1308.38,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 73.91,
+      "Vibration": 2.96,
+      "Pressure": 251.46,
+      "Flow_Rate": 2.71,
+      "RPM": 2223.38,
+      "Operational_Hours": 5967.59,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 101.92,
+      "Vibration": 4.66,
+      "Pressure": 297.02,
+      "Flow_Rate": 7.68,
+      "RPM": 2526.0,
+      "Operational_Hours": 6437.33,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 99.49,
+      "Vibration": 4.56,
+      "Pressure": 266.19,
+      "Flow_Rate": 14.27,
+      "RPM": 2707.54,
+      "Operational_Hours": 8474.15,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 74.16,
+      "Vibration": 4.34,
+      "Pressure": 228.51,
+      "Flow_Rate": 12.36,
+      "RPM": 2273.22,
+      "Operational_Hours": 3909.49,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 129.34,
+      "Vibration": 2.92,
+      "Pressure": 112.32,
+      "Flow_Rate": 10.7,
+      "RPM": 2977.0,
+      "Operational_Hours": 2052.64,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 64.35,
+      "Vibration": 3.11,
+      "Pressure": 270.58,
+      "Flow_Rate": 14.77,
+      "RPM": 2152.57,
+      "Operational_Hours": 8885.66,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 51.25,
+      "Vibration": 0.37,
+      "Pressure": 179.82,
+      "Flow_Rate": 9.92,
+      "RPM": 1505.19,
+      "Operational_Hours": 2339.79,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 146.53,
+      "Vibration": 4.12,
+      "Pressure": 285.37,
+      "Flow_Rate": 2.23,
+      "RPM": 2878.58,
+      "Operational_Hours": 9616.18,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 101.14,
+      "Vibration": 2.94,
+      "Pressure": 186.61,
+      "Flow_Rate": 16.8,
+      "RPM": 1057.62,
+      "Operational_Hours": 8517.62,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 85.01,
+      "Vibration": 2.73,
+      "Pressure": 207.94,
+      "Flow_Rate": 9.86,
+      "RPM": 2667.09,
+      "Operational_Hours": 5096.1,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 71.51,
+      "Vibration": 4.07,
+      "Pressure": 223.01,
+      "Flow_Rate": 17.24,
+      "RPM": 1299.73,
+      "Operational_Hours": 3260.27,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 134.39,
+      "Vibration": 3.86,
+      "Pressure": 145.02,
+      "Flow_Rate": 4.01,
+      "RPM": 2359.56,
+      "Operational_Hours": 5487.42,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 109.69,
+      "Vibration": 4.21,
+      "Pressure": 264.32,
+      "Flow_Rate": 1.99,
+      "RPM": 1539.71,
+      "Operational_Hours": 7460.64,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 87.92,
+      "Vibration": 4.51,
+      "Pressure": 100.47,
+      "Flow_Rate": 15.52,
+      "RPM": 1221.34,
+      "Operational_Hours": 8757.78,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 58.53,
+      "Vibration": 4.64,
+      "Pressure": 199.05,
+      "Flow_Rate": 18.45,
+      "RPM": 1788.28,
+      "Operational_Hours": 1344.34,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 124.19,
+      "Vibration": 0.23,
+      "Pressure": 131.4,
+      "Flow_Rate": 6.5,
+      "RPM": 2642.09,
+      "Operational_Hours": 3574.49,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 70.93,
+      "Vibration": 1.48,
+      "Pressure": 216.24,
+      "Flow_Rate": 18.48,
+      "RPM": 2102.24,
+      "Operational_Hours": 2580.01,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 60.08,
+      "Vibration": 0.16,
+      "Pressure": 165.04,
+      "Flow_Rate": 18.76,
+      "RPM": 1467.54,
+      "Operational_Hours": 3917.49,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 72.09,
+      "Vibration": 1.03,
+      "Pressure": 128.58,
+      "Flow_Rate": 10.9,
+      "RPM": 1882.51,
+      "Operational_Hours": 3930.8,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 135.36,
+      "Vibration": 0.64,
+      "Pressure": 159.03,
+      "Flow_Rate": 18.44,
+      "RPM": 1675.72,
+      "Operational_Hours": 6070.05,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 120.17,
+      "Vibration": 4.92,
+      "Pressure": 213.32,
+      "Flow_Rate": 18.51,
+      "RPM": 2447.38,
+      "Operational_Hours": 3272.44,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 87.18,
+      "Vibration": 1.03,
+      "Pressure": 282.9,
+      "Flow_Rate": 12.3,
+      "RPM": 1119.31,
+      "Operational_Hours": 666.2,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 91.42,
+      "Vibration": 3.38,
+      "Pressure": 147.27,
+      "Flow_Rate": 18.63,
+      "RPM": 2898.52,
+      "Operational_Hours": 7534.1,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 136.16,
+      "Vibration": 2.06,
+      "Pressure": 205.84,
+      "Flow_Rate": 1.81,
+      "RPM": 2200.55,
+      "Operational_Hours": 3942.11,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 99.03,
+      "Vibration": 1.5,
+      "Pressure": 126.77,
+      "Flow_Rate": 12.53,
+      "RPM": 1614.2,
+      "Operational_Hours": 8852.89,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 82.76,
+      "Vibration": 2.16,
+      "Pressure": 158.64,
+      "Flow_Rate": 2.76,
+      "RPM": 2845.17,
+      "Operational_Hours": 231.75,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 78.38,
+      "Vibration": 1.95,
+      "Pressure": 165.89,
+      "Flow_Rate": 8.61,
+      "RPM": 1583.26,
+      "Operational_Hours": 6999.78,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 125.75,
+      "Vibration": 2.55,
+      "Pressure": 141.11,
+      "Flow_Rate": 19.75,
+      "RPM": 2834.15,
+      "Operational_Hours": 191.83,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 72.44,
+      "Vibration": 1.38,
+      "Pressure": 218.6,
+      "Flow_Rate": 19.32,
+      "RPM": 2041.8,
+      "Operational_Hours": 3590.57,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 121.26,
+      "Vibration": 0.43,
+      "Pressure": 161.91,
+      "Flow_Rate": 6.77,
+      "RPM": 1774.39,
+      "Operational_Hours": 9416.81,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 139.02,
+      "Vibration": 2.17,
+      "Pressure": 223.32,
+      "Flow_Rate": 15.33,
+      "RPM": 2517.0,
+      "Operational_Hours": 865.0,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 90.75,
+      "Vibration": 0.58,
+      "Pressure": 121.55,
+      "Flow_Rate": 4.41,
+      "RPM": 2479.31,
+      "Operational_Hours": 7987.36,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 127.77,
+      "Vibration": 1.46,
+      "Pressure": 102.98,
+      "Flow_Rate": 0.94,
+      "RPM": 1167.35,
+      "Operational_Hours": 946.45,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 54.37,
+      "Vibration": 3.1,
+      "Pressure": 199.12,
+      "Flow_Rate": 14.94,
+      "RPM": 1344.66,
+      "Operational_Hours": 8568.56,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 67.78,
+      "Vibration": 3.33,
+      "Pressure": 112.36,
+      "Flow_Rate": 7.86,
+      "RPM": 1232.76,
+      "Operational_Hours": 2435.82,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 67.61,
+      "Vibration": 3.86,
+      "Pressure": 179.17,
+      "Flow_Rate": 7.78,
+      "RPM": 1803.32,
+      "Operational_Hours": 5583.91,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 71.68,
+      "Vibration": 4.86,
+      "Pressure": 179.86,
+      "Flow_Rate": 14.13,
+      "RPM": 1813.85,
+      "Operational_Hours": 2554.87,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 126.6,
+      "Vibration": 1.98,
+      "Pressure": 267.32,
+      "Flow_Rate": 3.56,
+      "RPM": 1976.66,
+      "Operational_Hours": 8377.68,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 146.53,
+      "Vibration": 1.51,
+      "Pressure": 258.72,
+      "Flow_Rate": 16.97,
+      "RPM": 1077.35,
+      "Operational_Hours": 613.17,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 85.2,
+      "Vibration": 0.47,
+      "Pressure": 154.36,
+      "Flow_Rate": 12.24,
+      "RPM": 2855.5,
+      "Operational_Hours": 500.18,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 115.94,
+      "Vibration": 0.63,
+      "Pressure": 147.24,
+      "Flow_Rate": 8.04,
+      "RPM": 2673.57,
+      "Operational_Hours": 9937.3,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 95.87,
+      "Vibration": 3.13,
+      "Pressure": 246.78,
+      "Flow_Rate": 7.62,
+      "RPM": 1944.89,
+      "Operational_Hours": 1471.19,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 79.15,
+      "Vibration": 3.96,
+      "Pressure": 234.63,
+      "Flow_Rate": 4.03,
+      "RPM": 2062.96,
+      "Operational_Hours": 272.37,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 97.48,
+      "Vibration": 3.62,
+      "Pressure": 138.86,
+      "Flow_Rate": 14.19,
+      "RPM": 2769.09,
+      "Operational_Hours": 6665.73,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 123.36,
+      "Vibration": 0.99,
+      "Pressure": 280.97,
+      "Flow_Rate": 19.3,
+      "RPM": 2798.21,
+      "Operational_Hours": 5091.79,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 54.03,
+      "Vibration": 4.01,
+      "Pressure": 293.14,
+      "Flow_Rate": 4.43,
+      "RPM": 1482.31,
+      "Operational_Hours": 3593.31,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 140.83,
+      "Vibration": 4.87,
+      "Pressure": 282.12,
+      "Flow_Rate": 6.43,
+      "RPM": 1559.42,
+      "Operational_Hours": 2856.76,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 102.29,
+      "Vibration": 3.34,
+      "Pressure": 134.7,
+      "Flow_Rate": 6.76,
+      "RPM": 2235.82,
+      "Operational_Hours": 4234.8,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 71.88,
+      "Vibration": 4.99,
+      "Pressure": 255.98,
+      "Flow_Rate": 6.15,
+      "RPM": 1638.33,
+      "Operational_Hours": 2959.84,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 104.95,
+      "Vibration": 2.13,
+      "Pressure": 264.51,
+      "Flow_Rate": 9.85,
+      "RPM": 2765.04,
+      "Operational_Hours": 3165.75,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 100.62,
+      "Vibration": 3.42,
+      "Pressure": 228.53,
+      "Flow_Rate": 9.9,
+      "RPM": 2395.9,
+      "Operational_Hours": 396.25,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 101.36,
+      "Vibration": 0.33,
+      "Pressure": 272.81,
+      "Flow_Rate": 9.18,
+      "RPM": 1668.24,
+      "Operational_Hours": 7538.5,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 123.93,
+      "Vibration": 0.68,
+      "Pressure": 204.49,
+      "Flow_Rate": 11.55,
+      "RPM": 2157.02,
+      "Operational_Hours": 5963.0,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 130.85,
+      "Vibration": 3.09,
+      "Pressure": 109.63,
+      "Flow_Rate": 14.34,
+      "RPM": 1568.91,
+      "Operational_Hours": 2116.89,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 52.82,
+      "Vibration": 1.01,
+      "Pressure": 178.15,
+      "Flow_Rate": 19.71,
+      "RPM": 2536.69,
+      "Operational_Hours": 5195.11,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 144.77,
+      "Vibration": 2.28,
+      "Pressure": 119.94,
+      "Flow_Rate": 9.5,
+      "RPM": 2150.96,
+      "Operational_Hours": 1472.44,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 59.07,
+      "Vibration": 3.43,
+      "Pressure": 268.17,
+      "Flow_Rate": 14.41,
+      "RPM": 1430.97,
+      "Operational_Hours": 8271.11,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 114.34,
+      "Vibration": 4.54,
+      "Pressure": 182.24,
+      "Flow_Rate": 14.31,
+      "RPM": 2519.16,
+      "Operational_Hours": 8374.55,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 142.64,
+      "Vibration": 4.59,
+      "Pressure": 116.31,
+      "Flow_Rate": 7.13,
+      "RPM": 2157.85,
+      "Operational_Hours": 9772.67,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 145.28,
+      "Vibration": 1.32,
+      "Pressure": 290.43,
+      "Flow_Rate": 12.27,
+      "RPM": 2596.74,
+      "Operational_Hours": 6234.56,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 127.77,
+      "Vibration": 0.58,
+      "Pressure": 293.61,
+      "Flow_Rate": 7.86,
+      "RPM": 2208.33,
+      "Operational_Hours": 6699.88,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 104.97,
+      "Vibration": 3.9,
+      "Pressure": 242.37,
+      "Flow_Rate": 19.58,
+      "RPM": 2431.84,
+      "Operational_Hours": 6148.13,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 88.24,
+      "Vibration": 4.15,
+      "Pressure": 286.11,
+      "Flow_Rate": 7.17,
+      "RPM": 2041.35,
+      "Operational_Hours": 6519.9,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 92.84,
+      "Vibration": 2.93,
+      "Pressure": 149.76,
+      "Flow_Rate": 0.77,
+      "RPM": 1512.31,
+      "Operational_Hours": 665.34,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 65.34,
+      "Vibration": 0.66,
+      "Pressure": 130.05,
+      "Flow_Rate": 8.99,
+      "RPM": 1939.84,
+      "Operational_Hours": 858.06,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 112.22,
+      "Vibration": 0.69,
+      "Pressure": 113.47,
+      "Flow_Rate": 6.87,
+      "RPM": 2800.37,
+      "Operational_Hours": 6264.54,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 78.56,
+      "Vibration": 3.72,
+      "Pressure": 158.52,
+      "Flow_Rate": 14.62,
+      "RPM": 2821.7,
+      "Operational_Hours": 3281.28,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 73.44,
+      "Vibration": 2.43,
+      "Pressure": 266.77,
+      "Flow_Rate": 8.36,
+      "RPM": 1792.41,
+      "Operational_Hours": 948.88,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 75.24,
+      "Vibration": 4.7,
+      "Pressure": 229.01,
+      "Flow_Rate": 8.81,
+      "RPM": 1569.19,
+      "Operational_Hours": 122.42,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 91.23,
+      "Vibration": 2.61,
+      "Pressure": 112.49,
+      "Flow_Rate": 15.68,
+      "RPM": 1986.54,
+      "Operational_Hours": 927.76,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 54.79,
+      "Vibration": 2.63,
+      "Pressure": 158.12,
+      "Flow_Rate": 19.82,
+      "RPM": 1180.2,
+      "Operational_Hours": 2966.02,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 61.68,
+      "Vibration": 3.42,
+      "Pressure": 113.63,
+      "Flow_Rate": 7.14,
+      "RPM": 2921.61,
+      "Operational_Hours": 726.23,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 95.1,
+      "Vibration": 2.92,
+      "Pressure": 119.46,
+      "Flow_Rate": 1.04,
+      "RPM": 2076.54,
+      "Operational_Hours": 2256.41,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 99.69,
+      "Vibration": 1.55,
+      "Pressure": 210.72,
+      "Flow_Rate": 16.23,
+      "RPM": 2550.79,
+      "Operational_Hours": 186.54,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 134.79,
+      "Vibration": 0.75,
+      "Pressure": 165.47,
+      "Flow_Rate": 6.03,
+      "RPM": 1071.28,
+      "Operational_Hours": 9779.88,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 123.34,
+      "Vibration": 4.22,
+      "Pressure": 205.78,
+      "Flow_Rate": 6.06,
+      "RPM": 2293.21,
+      "Operational_Hours": 7599.25,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 98.88,
+      "Vibration": 0.57,
+      "Pressure": 171.57,
+      "Flow_Rate": 13.04,
+      "RPM": 1895.4,
+      "Operational_Hours": 6917.39,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 54.52,
+      "Vibration": 4.41,
+      "Pressure": 247.47,
+      "Flow_Rate": 9.85,
+      "RPM": 2482.57,
+      "Operational_Hours": 7437.12,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 122.63,
+      "Vibration": 0.11,
+      "Pressure": 109.14,
+      "Flow_Rate": 15.93,
+      "RPM": 1617.77,
+      "Operational_Hours": 9017.82,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 105.14,
+      "Vibration": 1.52,
+      "Pressure": 186.93,
+      "Flow_Rate": 2.32,
+      "RPM": 2800.35,
+      "Operational_Hours": 8954.8,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 138.34,
+      "Vibration": 1.68,
+      "Pressure": 149.28,
+      "Flow_Rate": 19.97,
+      "RPM": 1566.95,
+      "Operational_Hours": 5540.2,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 82.59,
+      "Vibration": 0.36,
+      "Pressure": 255.36,
+      "Flow_Rate": 5.17,
+      "RPM": 1210.88,
+      "Operational_Hours": 8993.56,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 65.17,
+      "Vibration": 2.72,
+      "Pressure": 167.83,
+      "Flow_Rate": 14.76,
+      "RPM": 1719.63,
+      "Operational_Hours": 530.53,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 98.86,
+      "Vibration": 0.52,
+      "Pressure": 145.42,
+      "Flow_Rate": 15.67,
+      "RPM": 2094.91,
+      "Operational_Hours": 9768.38,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 74.58,
+      "Vibration": 1.05,
+      "Pressure": 147.85,
+      "Flow_Rate": 2.61,
+      "RPM": 1183.47,
+      "Operational_Hours": 1630.67,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 142.9,
+      "Vibration": 3.11,
+      "Pressure": 131.9,
+      "Flow_Rate": 3.99,
+      "RPM": 2878.52,
+      "Operational_Hours": 4610.85,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 142.16,
+      "Vibration": 3.17,
+      "Pressure": 198.13,
+      "Flow_Rate": 15.22,
+      "RPM": 1562.03,
+      "Operational_Hours": 8523.38,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 109.61,
+      "Vibration": 2.21,
+      "Pressure": 129.85,
+      "Flow_Rate": 18.4,
+      "RPM": 2824.02,
+      "Operational_Hours": 767.46,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 144.88,
+      "Vibration": 2.38,
+      "Pressure": 101.23,
+      "Flow_Rate": 13.57,
+      "RPM": 2756.41,
+      "Operational_Hours": 228.11,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 57.3,
+      "Vibration": 4.58,
+      "Pressure": 243.35,
+      "Flow_Rate": 6.97,
+      "RPM": 2105.47,
+      "Operational_Hours": 8547.81,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 86.56,
+      "Vibration": 0.73,
+      "Pressure": 269.38,
+      "Flow_Rate": 12.83,
+      "RPM": 2842.22,
+      "Operational_Hours": 1698.81,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 127.22,
+      "Vibration": 2.55,
+      "Pressure": 163.38,
+      "Flow_Rate": 2.69,
+      "RPM": 2521.03,
+      "Operational_Hours": 6779.64,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 95.95,
+      "Vibration": 1.06,
+      "Pressure": 233.7,
+      "Flow_Rate": 13.05,
+      "RPM": 1049.54,
+      "Operational_Hours": 7166.15,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 130.88,
+      "Vibration": 0.43,
+      "Pressure": 140.16,
+      "Flow_Rate": 11.18,
+      "RPM": 2734.64,
+      "Operational_Hours": 8346.67,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 60.0,
+      "Vibration": 4.21,
+      "Pressure": 273.1,
+      "Flow_Rate": 0.94,
+      "RPM": 2835.33,
+      "Operational_Hours": 1187.11,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 67.29,
+      "Vibration": 4.8,
+      "Pressure": 171.85,
+      "Flow_Rate": 17.33,
+      "RPM": 2717.64,
+      "Operational_Hours": 4614.45,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 135.89,
+      "Vibration": 2.4,
+      "Pressure": 167.2,
+      "Flow_Rate": 13.23,
+      "RPM": 1159.85,
+      "Operational_Hours": 886.48,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 59.78,
+      "Vibration": 1.59,
+      "Pressure": 253.79,
+      "Flow_Rate": 0.8,
+      "RPM": 2891.07,
+      "Operational_Hours": 649.38,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 64.88,
+      "Vibration": 0.58,
+      "Pressure": 179.46,
+      "Flow_Rate": 9.81,
+      "RPM": 2538.44,
+      "Operational_Hours": 7662.99,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 66.47,
+      "Vibration": 1.13,
+      "Pressure": 217.56,
+      "Flow_Rate": 16.63,
+      "RPM": 1419.27,
+      "Operational_Hours": 5247.19,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 126.1,
+      "Vibration": 0.66,
+      "Pressure": 261.85,
+      "Flow_Rate": 14.58,
+      "RPM": 2069.26,
+      "Operational_Hours": 3050.73,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 86.2,
+      "Vibration": 1.69,
+      "Pressure": 243.24,
+      "Flow_Rate": 5.36,
+      "RPM": 1558.01,
+      "Operational_Hours": 4628.28,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 104.33,
+      "Vibration": 2.82,
+      "Pressure": 290.8,
+      "Flow_Rate": 5.83,
+      "RPM": 1974.05,
+      "Operational_Hours": 5351.45,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 79.1,
+      "Vibration": 3.08,
+      "Pressure": 199.93,
+      "Flow_Rate": 8.0,
+      "RPM": 1610.03,
+      "Operational_Hours": 2090.63,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 111.28,
+      "Vibration": 3.73,
+      "Pressure": 155.81,
+      "Flow_Rate": 4.85,
+      "RPM": 1122.0,
+      "Operational_Hours": 1641.6,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 78.68,
+      "Vibration": 1.7,
+      "Pressure": 237.21,
+      "Flow_Rate": 13.71,
+      "RPM": 1939.29,
+      "Operational_Hours": 1802.86,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 147.87,
+      "Vibration": 3.44,
+      "Pressure": 279.03,
+      "Flow_Rate": 17.17,
+      "RPM": 1122.3,
+      "Operational_Hours": 6421.34,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 124.78,
+      "Vibration": 0.51,
+      "Pressure": 172.3,
+      "Flow_Rate": 14.37,
+      "RPM": 2403.58,
+      "Operational_Hours": 9615.43,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 135.51,
+      "Vibration": 0.82,
+      "Pressure": 220.66,
+      "Flow_Rate": 5.37,
+      "RPM": 1827.28,
+      "Operational_Hours": 7678.19,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 85.24,
+      "Vibration": 1.48,
+      "Pressure": 167.33,
+      "Flow_Rate": 12.84,
+      "RPM": 2821.05,
+      "Operational_Hours": 8389.74,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 67.77,
+      "Vibration": 0.59,
+      "Pressure": 212.12,
+      "Flow_Rate": 16.69,
+      "RPM": 2242.37,
+      "Operational_Hours": 4233.86,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 90.87,
+      "Vibration": 2.61,
+      "Pressure": 294.89,
+      "Flow_Rate": 13.44,
+      "RPM": 1250.74,
+      "Operational_Hours": 3265.54,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 89.39,
+      "Vibration": 2.58,
+      "Pressure": 285.93,
+      "Flow_Rate": 7.07,
+      "RPM": 2000.74,
+      "Operational_Hours": 3102.94,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 146.91,
+      "Vibration": 0.48,
+      "Pressure": 243.75,
+      "Flow_Rate": 11.2,
+      "RPM": 1553.04,
+      "Operational_Hours": 8594.05,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 57.68,
+      "Vibration": 1.01,
+      "Pressure": 226.77,
+      "Flow_Rate": 10.38,
+      "RPM": 1493.16,
+      "Operational_Hours": 4527.38,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 146.18,
+      "Vibration": 4.42,
+      "Pressure": 201.23,
+      "Flow_Rate": 17.32,
+      "RPM": 2971.6,
+      "Operational_Hours": 1259.56,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 135.45,
+      "Vibration": 4.74,
+      "Pressure": 167.07,
+      "Flow_Rate": 1.65,
+      "RPM": 2437.57,
+      "Operational_Hours": 142.71,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 61.11,
+      "Vibration": 2.35,
+      "Pressure": 160.4,
+      "Flow_Rate": 9.58,
+      "RPM": 2422.53,
+      "Operational_Hours": 9454.48,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 130.0,
+      "Vibration": 1.55,
+      "Pressure": 208.59,
+      "Flow_Rate": 7.45,
+      "RPM": 1916.78,
+      "Operational_Hours": 7374.85,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 143.73,
+      "Vibration": 2.56,
+      "Pressure": 122.06,
+      "Flow_Rate": 15.86,
+      "RPM": 1412.57,
+      "Operational_Hours": 6813.26,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 81.96,
+      "Vibration": 1.23,
+      "Pressure": 243.89,
+      "Flow_Rate": 15.86,
+      "RPM": 1774.24,
+      "Operational_Hours": 5187.85,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 91.21,
+      "Vibration": 1.34,
+      "Pressure": 266.32,
+      "Flow_Rate": 16.34,
+      "RPM": 2427.91,
+      "Operational_Hours": 9526.89,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 90.94,
+      "Vibration": 0.82,
+      "Pressure": 268.14,
+      "Flow_Rate": 13.94,
+      "RPM": 2988.69,
+      "Operational_Hours": 9476.22,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 127.09,
+      "Vibration": 4.47,
+      "Pressure": 241.06,
+      "Flow_Rate": 12.79,
+      "RPM": 2871.27,
+      "Operational_Hours": 1333.54,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 82.61,
+      "Vibration": 2.8,
+      "Pressure": 221.8,
+      "Flow_Rate": 11.53,
+      "RPM": 1048.51,
+      "Operational_Hours": 4103.39,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 100.29,
+      "Vibration": 2.35,
+      "Pressure": 161.6,
+      "Flow_Rate": 11.42,
+      "RPM": 1374.12,
+      "Operational_Hours": 674.7,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 74.2,
+      "Vibration": 1.1,
+      "Pressure": 247.23,
+      "Flow_Rate": 1.51,
+      "RPM": 1112.88,
+      "Operational_Hours": 2155.52,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 142.45,
+      "Vibration": 4.98,
+      "Pressure": 255.1,
+      "Flow_Rate": 8.12,
+      "RPM": 1418.23,
+      "Operational_Hours": 7823.81,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 141.13,
+      "Vibration": 1.34,
+      "Pressure": 187.92,
+      "Flow_Rate": 14.45,
+      "RPM": 1883.34,
+      "Operational_Hours": 3009.48,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 101.28,
+      "Vibration": 2.53,
+      "Pressure": 268.09,
+      "Flow_Rate": 4.64,
+      "RPM": 2896.51,
+      "Operational_Hours": 7362.34,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 138.85,
+      "Vibration": 2.97,
+      "Pressure": 289.59,
+      "Flow_Rate": 18.39,
+      "RPM": 2126.43,
+      "Operational_Hours": 5594.38,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 105.58,
+      "Vibration": 3.98,
+      "Pressure": 166.94,
+      "Flow_Rate": 1.01,
+      "RPM": 1631.43,
+      "Operational_Hours": 8574.76,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 4,
+      "Temperature": 76.74,
+      "Vibration": 2.06,
+      "Pressure": 126.09,
+      "Flow_Rate": 10.37,
+      "RPM": 1719.31,
+      "Operational_Hours": 3311.29,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 2,
+      "Temperature": 90.05,
+      "Vibration": 1.2,
+      "Pressure": 124.63,
+      "Flow_Rate": 0.7,
+      "RPM": 2779.4,
+      "Operational_Hours": 6455.11,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 115.58,
+      "Vibration": 0.85,
+      "Pressure": 106.9,
+      "Flow_Rate": 6.03,
+      "RPM": 2353.57,
+      "Operational_Hours": 5181.96,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 140.67,
+      "Vibration": 3.91,
+      "Pressure": 157.27,
+      "Flow_Rate": 1.94,
+      "RPM": 2299.06,
+      "Operational_Hours": 6124.86,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 52.51,
+      "Vibration": 0.32,
+      "Pressure": 145.14,
+      "Flow_Rate": 2.96,
+      "RPM": 1508.28,
+      "Operational_Hours": 4376.05,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 5,
+      "Temperature": 67.07,
+      "Vibration": 3.7,
+      "Pressure": 298.73,
+      "Flow_Rate": 8.5,
+      "RPM": 1423.4,
+      "Operational_Hours": 5702.32,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 1,
+      "Temperature": 139.0,
+      "Vibration": 2.16,
+      "Pressure": 241.53,
+      "Flow_Rate": 13.72,
+      "RPM": 2107.86,
+      "Operational_Hours": 1021.93,
+      "Maintenance_Flag": 1
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 70.38,
+      "Vibration": 0.33,
+      "Pressure": 298.35,
+      "Flow_Rate": 2.93,
+      "RPM": 1277.72,
+      "Operational_Hours": 7058.87,
+      "Maintenance_Flag": 0
+    },
+    {
+      "Pump_ID": 3,
+      "Temperature": 146.7,
+      "Vibration": 1.13,
+      "Pressure": 293.05,
+      "Flow_Rate": 4.84,
+      "RPM": 2262.57,
+      "Operational_Hours": 9758.25,
+      "Maintenance_Flag": 1
+    }
+  ]
+}

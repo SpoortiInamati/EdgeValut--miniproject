@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EdgeVault — Industrial Machine Monitoring & Predictive Maintenance</title>
+  
+  <!-- Google Fonts: Inter & Poppins -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- EdgeVault Pastel Design System -->
+  <link rel="stylesheet" href="css/app.css">
+
+  <!-- Lucide Icons & Chart.js -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <div id="app">
+    <!-- View 1: Authentication (Login / Register Split Screen) -->
+    <div id="auth-view" class="auth-container" style="display: flex;">
+      <!-- Left Hero Banner (Pale Lavender) -->
+      <div class="auth-sidebar-hero">
+        <div class="auth-brand">
+          <div class="brand-icon-box">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+            </svg>
+          </div>
+          <span class="brand-title">EdgeVault</span>
+        </div>
+
+        <div class="auth-hero-content">
+          <div class="auth-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <span>Secure onboarding</span>
+          </div>
+          <h1 class="auth-hero-title">Bring your maintenance intelligence together.</h1>
+          <p class="auth-hero-desc">A focused operating layer for every signal, task, and machine decision across your plant.</p>
+          
+          <div class="auth-feature-pill">
+            <div class="auth-feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+            </div>
+            <div class="auth-feature-text">
+              <h4>Role-aware workspaces</h4>
+              <p>The right decisions for every team.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="auth-footer-tag">
+          EdgeVault industrial operations • Version 2.4.0
+        </div>
+      </div>
+
+      <!-- Right Form Container -->
+      <div class="auth-form-side">
+        <div class="auth-card">
+          <!-- Tab Selector -->
+          <div class="auth-tabs">
+            <button id="tab-login" class="auth-tab-btn active" onclick="EdgeVaultApp.switchAuthTab('login')">Sign In</button>
+            <button id="tab-register" class="auth-tab-btn" onclick="EdgeVaultApp.switchAuthTab('register')">Create Account</button>
+          </div>
+
+          <!-- Register Form -->
+          <div id="form-register-container" style="display: none;">
+            <div class="auth-subtitle">Create your account</div>
+            <h2 class="auth-heading">Join your plant workspace</h2>
+
+            <form id="register-form" onsubmit="EdgeVaultApp.handleRegister(event)">
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="reg-fullname">Full name</label>
+                  <input type="text" id="reg-fullname" class="form-input" placeholder="Avery Morgan" required value="Avery Morgan">
+                </div>
+                <div class="form-group">
+                  <label for="reg-empid">Employee ID</label>
+                  <input type="text" id="reg-empid" class="form-input" placeholder="EV-2048" required value="EV-2048">
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="reg-email">Work email</label>
+                  <input type="email" id="reg-email" class="form-input" placeholder="avery@edgevault.io" required value="avery@edgevault.io">
+                </div>
+                <div class="form-group">
+                  <label for="reg-role">Role</label>
+                  <select id="reg-role" class="form-select" required>
+                    <option value="Factory Operator">Factory Operator</option>
+                    <option value="Maintenance Engineer">Maintenance Engineer</option>
+                    <option value="Production Supervisor">Production Supervisor</option>
+                    <option value="Plant Manager">Plant Manager</option>
+                    <option value="System Administrator">System Administrator</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="reg-password">Password</label>
+                <input type="password" id="reg-password" class="form-input" placeholder="Create a secure password" required value="demo-pass-123">
+              </div>
+
+              <label class="checkbox-label">
+                <input type="checkbox" id="reg-terms" checked required>
+                <span>I agree to the workspace access and data handling policy.</span>
+              </label>
+
+              <button type="submit" class="btn-primary-pastel">
+                <span>Create EdgeVault account</span>
+              </button>
+            </form>
+
+            <div class="auth-bottom-switch">
+              Already have access? <a onclick="EdgeVaultApp.switchAuthTab('login')">Sign in</a>
+            </div>
+          </div>
+
+          <!-- Login Form -->
+          <div id="form-login-container">
+            <div class="auth-subtitle">Welcome back</div>
+            <h2 class="auth-heading">Sign in to EdgeVault</h2>
+
+            <form id="login-form" onsubmit="EdgeVaultApp.handleLogin(event)">
+              <div class="form-group">
+                <label for="login-email">Work email or Employee ID</label>
+                <input type="text" id="login-email" class="form-input" placeholder="avery@edgevault.io" required value="avery@edgevault.io">
+              </div>
+
+              <div class="form-group">
+                <label for="login-password">Password</label>
+                <input type="password" id="login-password" class="form-input" placeholder="••••••••••••" required value="password123">
+              </div>
+
+              <div class="form-group">
+                <label for="login-role">Select Role Session</label>
+                <select id="login-role" class="form-select">
+                  <option value="Factory Operator">Factory Operator (Floor shift)</option>
+                  <option value="Maintenance Engineer">Maintenance Engineer (Technical triage)</option>
+                  <option value="Production Supervisor">Production Supervisor (Line readiness)</option>
+                  <option value="Plant Manager">Plant Manager (Executive performance)</option>
+                  <option value="System Administrator">System Administrator (Storage & WAL)</option>
+                </select>
+              </div>
+
+              <button type="submit" class="btn-primary-pastel">
+                <span>Sign in to plant floor</span>
+              </button>
+            </form>
+
+            <div class="auth-bottom-switch">
+              Need a workspace account? <a onclick="EdgeVaultApp.switchAuthTab('register')">Register here</a>
+            </div>
+          </div>
+
+          
+        
+        </div>
+      </div>
+    </div>
+
+    <!-- View 2: Main Application Shell -->
+    <div id="app-view" class="main-shell" style="display: none;">
+      <!-- Collapsible Sidebar (Pale Lavender #F0EFF8) -->
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+          <div class="sidebar-brand">
+            <div class="brand-icon-box">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+              </svg>
+            </div>
+            <span class="brand-title">EdgeVault</span>
+          </div>
+          <button class="sidebar-collapse-btn" onclick="EdgeVaultApp.toggleSidebar()" title="Toggle Sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <nav class="sidebar-nav">
+          <div class="nav-item active" data-page="dashboard" onclick="EdgeVaultApp.navigate('dashboard')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+            <span class="nav-text">Dashboard</span>
+          </div>
+          <div class="nav-item" data-page="machines" onclick="EdgeVaultApp.navigate('machines')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <span class="nav-text">Machines</span>
+          </div>
+          <div class="nav-item" data-page="analytics" onclick="EdgeVaultApp.navigate('analytics')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+            <span class="nav-text">Analytics</span>
+          </div>
+          <div class="nav-item" data-page="alerts" onclick="EdgeVaultApp.navigate('alerts')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+            <span class="nav-text">Alerts</span>
+          </div>
+          <div class="nav-item" data-page="maintenance" onclick="EdgeVaultApp.navigate('maintenance')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
+            <span class="nav-text">Maintenance</span>
+          </div>
+          <div class="nav-item" data-page="users" onclick="EdgeVaultApp.navigate('users')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <span class="nav-text">User Management</span>
+          </div>
+          <div class="nav-item" data-page="settings" onclick="EdgeVaultApp.navigate('settings')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <span class="nav-text">Settings</span>
+          </div>
+        </nav>
+
+        <!-- Bottom Shift Status Card (Matches Screenshot media_1793436621703.png) -->
+        <div class="sidebar-footer">
+          <div class="shift-status-card">
+            <div class="status-label">Shift status</div>
+            <div class="shift-title">Line A • 07:00–15:00</div>
+            <div class="shift-status-badge">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>Systems nominal</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Content Area -->
+      <main class="content-area">
+        <!-- Top Navigation Bar -->
+        <header class="topbar">
+          <div class="topbar-left">
+            <div class="global-search-box">
+              <svg class="search-icon-inside" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="global-search-input" class="global-search-input" placeholder="Search machines, alerts, or tasks (e.g. CMP-220)..." oninput="EdgeVaultApp.handleSearch(event)" onfocus="EdgeVaultApp.handleSearchFocus()">
+              <div id="search-results-dropdown" class="search-results-dropdown"></div>
+            </div>
+          </div>
+
+          <div class="topbar-right">
+            <!-- Role Switcher Dropdown (Allows switching to test all 5 Dashboards) -->
+            <div class="role-switcher-pill" onclick="EdgeVaultApp.openRoleModal()" title="Switch Active Role Dashboard">
+              <span style="font-size: 11px; color: var(--text-muted); font-weight: 500;">Role:</span>
+              <span id="current-role-badge">Factory Operator</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </div>
+
+            <!-- Live Telemetry Stream Simulation Toggle -->
+            <button id="sim-btn" class="sim-toggle-pill active" onclick="EdgeVaultApp.toggleTelemetrySim()" title="Toggle live telemetry sensor simulation">
+              <span class="pulse-dot"></span>
+              <span id="sim-text">Live stream (3s)</span>
+            </button>
+
+            <!-- Notification Bell -->
+            <div class="icon-button" onclick="EdgeVaultApp.openNotificationsModal()" title="Notifications & Critical Alerts">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+              <span id="unread-alert-badge" class="badge-counter">2</span>
+            </div>
+
+            <!-- User Profile & Logout Dropdown -->
+            <div class="user-profile-badge" onclick="EdgeVaultApp.toggleUserDropdown()">
+              <div class="user-avatar" id="top-user-avatar">AM</div>
+              <div class="user-info-text">
+                <div class="user-name" id="top-user-name">Avery Morgan</div>
+                <div class="user-role" id="top-user-role">Shift Operator</div>
+              </div>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </div>
+          </div>
+        </header>
+
+        <!-- Dynamic Page View Container -->
+        <div id="page-container" class="page-container">
+          <!-- Dynamically populated by EdgeVaultApp.renderCurrentPage() -->
+        </div>
+      </main>
+    </div>
+
+    <!-- Modals Container -->
+    <div id="modals-container"></div>
+  </div>
+
+  <!-- Data and Application Code -->
+  <script src="js/api.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
