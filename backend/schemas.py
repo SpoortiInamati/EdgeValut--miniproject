@@ -6,7 +6,7 @@ from datetime import datetime
 class UserBase(BaseModel):
     full_name: str
     email: EmailStr
-    employee_id: str
+    employee_id: Optional[str] = None
     role: str
     department: Optional[str] = "Plant Floor"
 
@@ -45,17 +45,31 @@ class TokenResponse(BaseModel):
 
 # --- Machine & Sensor Reading Schemas ---
 class ReadingCreate(BaseModel):
-    machine_id: str
-    temperature: float
-    vibration: float
-    pressure: float
-    flow_rate: float
-    rpm: float
-    operational_hours: float
+    machine_id: Optional[str] = None
+    temperature: Optional[float] = None
+    vibration: Optional[float] = None
+    pressure: Optional[float] = None
+    flow_rate: Optional[float] = None
+    rpm: Optional[float] = None
+    operational_hours: Optional[float] = None
 
 class ReadingResponse(ReadingCreate):
     id: int
     timestamp: datetime
+    machine_status: Optional[str] = None
+    predicted_status: Optional[str] = None
+    hybrid_risk_score: Optional[float] = None
+    priority: Optional[float] = None
+    rf_risk_probability: Optional[float] = None
+    if_anomaly_score: Optional[float] = None
+    recommendation: Optional[str] = None
+    issue_detected: Optional[str] = None
+    alert_required: Optional[bool] = None
+    alert_created: Optional[bool] = None
+    alert_id: Optional[str] = None
+    alert_severity: Optional[str] = None
+    fallback_used: Optional[bool] = False
+    fallback_reason: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -91,9 +105,9 @@ class MachineResponse(BaseModel):
     rpm: float
     flow_rate: float
     hours: float
-    anomaly_score: float
-    priority: float
-    storage: str
+    anomaly_score: float = 0.1
+    priority: float = 1.0
+    storage: str = "Both"
     cache_score: Optional[float] = 0.0
     frequency: Optional[int] = 0
     recency_mins: Optional[int] = 0
@@ -109,12 +123,12 @@ class MachineDetailResponse(BaseModel):
 
 # --- ML Schemas ---
 class MLPredictionRequest(BaseModel):
-    temperature: float
-    vibration: float
-    pressure: float
-    flow_rate: float
-    rpm: float
-    operational_hours: float
+    temperature: Optional[float] = None
+    vibration: Optional[float] = None
+    pressure: Optional[float] = None
+    flow_rate: Optional[float] = None
+    rpm: Optional[float] = None
+    operational_hours: Optional[float] = None
 
 class MLPredictionResponse(BaseModel):
     rf_risk_probability: float
@@ -123,6 +137,11 @@ class MLPredictionResponse(BaseModel):
     priority: float
     predicted_status: str
     recommendation: str
+    issue_detected: Optional[str] = "None"
+    alert_required: Optional[bool] = False
+    alert_severity: Optional[str] = "None"
+    fallback_used: Optional[bool] = False
+    fallback_reason: Optional[str] = None
 
 class MLMetricsResponse(BaseModel):
     total_records: int

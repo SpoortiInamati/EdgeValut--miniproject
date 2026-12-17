@@ -8,13 +8,7 @@
 
   // Application State
   const state = {
-    currentUser: {
-      name: 'Avery Morgan',
-      email: 'avery@edgevault.io',
-      employeeId: 'EV-2048',
-      role: 'Factory Operator',
-      department: 'Shift A • Production Floor'
-    },
+    currentUser: null,
     currentPage: 'dashboard',
     sidebarCollapsed: false,
     telemetrySimActive: true,
@@ -68,7 +62,7 @@
   const fmt = (num, dec = 1) => Number(num).toFixed(dec);
 
   // Initialize Application
-  function init() {
+  async function init() {
     if (window.EdgeVaultData) {
       state.machines = JSON.parse(JSON.stringify(window.EdgeVaultData.machines || []));
       state.alerts = JSON.parse(JSON.stringify(window.EdgeVaultData.alerts || []));
@@ -78,17 +72,49 @@
       state.mlSampleRecords = JSON.parse(JSON.stringify(window.EdgeVaultData.ml_sample_records || []));
     }
 
-    // Start on the login screen first
     const authView = document.getElementById('auth-view');
     const appView = document.getElementById('app-view');
-    if (authView) authView.style.display = 'flex';
-    if (appView) appView.style.display = 'none';
-    switchAuthTab('login');
 
-    updateUserDisplay();
-    renderCurrentPage();
-    startTelemetrySimulation();
-    loadBackendData();
+    // Check if user has an existing valid JWT session in localStorage
+    let sessionRestored = false;
+    if (window.EdgeVaultAPI && EdgeVaultAPI.getToken()) {
+      try {
+        const user = await EdgeVaultAPI.getMe();
+        if (user && user.email) {
+          state.currentUser = {
+            id: user.id,
+            name: user.full_name,
+            email: user.email,
+            employeeId: user.employee_id,
+            role: user.role,
+            department: user.department || 'Operations'
+          };
+          sessionRestored = true;
+        }
+      } catch (err) {
+        console.info("Saved session invalid or expired, presenting clean login screen.");
+        EdgeVaultAPI.setToken('');
+      }
+    }
+
+    if (sessionRestored) {
+      if (authView) authView.style.display = 'none';
+      if (appView) appView.style.display = 'flex';
+      updateUserDisplay();
+      renderCurrentPage();
+      startTelemetrySimulation();
+      loadBackendData();
+    } else {
+      state.currentUser = null;
+      if (authView) authView.style.display = 'flex';
+      if (appView) appView.style.display = 'none';
+      switchAuthTab('login');
+      // Ensure input fields are completely clean with no demo values
+      const loginEmail = document.getElementById('login-email');
+      const loginPwd = document.getElementById('login-password');
+      if (loginEmail) loginEmail.value = '';
+      if (loginPwd) loginPwd.value = '';
+    }
 
     // Close search dropdown on outside click
     document.addEventListener('click', (e) => {
@@ -165,6 +191,7 @@
 
   // Update Topbar and User display elements
   function updateUserDisplay() {
+    if (!state.currentUser) return;
     const roleBadge = document.getElementById('current-role-badge');
     const userName = document.getElementById('top-user-name');
     const userRole = document.getElementById('top-user-role');
@@ -174,12 +201,19 @@
     if (userName) userName.textContent = state.currentUser.name;
     if (userRole) userRole.textContent = state.currentUser.role;
     if (userAvatar) {
-      const initials = state.currentUser.name
+      const initials = (state.currentUser.name || 'User')
         .split(' ')
         .map((n) => n[0])
         .join('')
         .toUpperCase();
       userAvatar.textContent = initials || 'EV';
+    }
+
+    // Role-Based User Management: ONLY visible to System Administrator
+    const navUsers = document.getElementById('nav-users');
+    if (navUsers) {
+      const isAdmin = state.currentUser && state.currentUser.role === 'System Administrator';
+      navUsers.style.display = isAdmin ? 'flex' : 'none';
     }
 
     // Update alert counter badge
@@ -193,6 +227,15 @@
 
   // Navigation controller
   function navigate(pageId) {
+    // Only System Administrator can access User Management
+    if (pageId === 'users') {
+      const isAdmin = state.currentUser && state.currentUser.role === 'System Administrator';
+      if (!isAdmin) {
+        alert("Access Restricted: Only System Administrators have permission to view and manage users.");
+        return;
+      }
+    }
+
     state.currentPage = pageId;
 
     // Update sidebar active link
@@ -237,14 +280,6 @@
         break;
       case 'maintenance':
         renderMaintenancePage(container);
-        break;
-      case 'storage':
-        state.currentPage = 'dashboard';
-        renderRoleDashboard(container);
-        break;
-      case 'dataset':
-        state.currentPage = 'dashboard';
-        renderRoleDashboard(container);
         break;
       case 'users':
         renderUsersPage(container);
@@ -1032,6 +1067,9 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
             <span>Report Issue</span>
           </button>
+          <button class="page-action-btn" style="background:var(--soft-peach); color:var(--soft-peach-dark); border:1px solid #F97316;" onclick="EdgeVaultApp.openSimulateTelemetryModal()">
+            <span>⚡ Test ML Engine</span>
+          </button>
           <button class="page-action-btn" onclick="EdgeVaultApp.openAddMachineModal()">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
             <span>Add Machine</span>
@@ -1126,6 +1164,7 @@
                     <td>
                       <div style="display:flex; gap:6px;">
                         <button class="btn-task-action" onclick="EdgeVaultApp.openMachineDetailsModal('${m.id}')">Details</button>
+                        <button class="btn-task-action" style="background-color: var(--primary-blue-pastel); color: var(--primary-blue-dark); font-weight:600;" onclick="EdgeVaultApp.openSimulateTelemetryModal('${m.id}')">⚡ Test ML</button>
                         <button class="btn-task-action" style="background-color: var(--sidebar-lavender);" onclick="EdgeVaultApp.openReportIssueModal('${m.id}')">Report</button>
                       </div>
                     </td>
@@ -1968,7 +2007,14 @@
               </tr>
             </thead>
             <tbody>
-              ${state.users
+              ${state.users.length === 0 ? `
+                <tr>
+                  <td colspan="7" style="text-align:center; padding: 48px 20px; color: var(--text-muted);">
+                    <div style="font-size: 15px; font-weight: 600; color: var(--text-charcoal); margin-bottom: 6px;">No registered accounts yet</div>
+                    <div style="font-size: 13px;">New accounts created via registration or "Add Plant User" will appear here.</div>
+                  </td>
+                </tr>
+              ` : state.users
                 .map(
                   (u) => `
                 <tr>
@@ -2050,13 +2096,8 @@
 
           <div class="form-group">
             <label>Active Role</label>
-            <select id="setting-role" class="form-select" onchange="EdgeVaultApp.changeRole(this.value)">
-              <option value="Factory Operator" ${state.currentUser.role === 'Factory Operator' ? 'selected' : ''}>Factory Operator</option>
-              <option value="Maintenance Engineer" ${state.currentUser.role === 'Maintenance Engineer' ? 'selected' : ''}>Maintenance Engineer</option>
-              <option value="Production Supervisor" ${state.currentUser.role === 'Production Supervisor' ? 'selected' : ''}>Production Supervisor</option>
-              <option value="Plant Manager" ${state.currentUser.role === 'Plant Manager' ? 'selected' : ''}>Plant Manager</option>
-              <option value="System Administrator" ${state.currentUser.role === 'System Administrator' ? 'selected' : ''}>System Administrator</option>
-            </select>
+            <input type="text" class="form-input" value="${state.currentUser.role}" disabled style="opacity: 0.85; background: #F3F4F6; font-weight: 600; cursor: not-allowed;">
+            <span style="font-size:11px; color:var(--text-muted); margin-top:4px; display:block;">Role is permanently bound to your authenticated employee account.</span>
           </div>
         </div>
 
@@ -2332,6 +2373,8 @@
           </div>
 
           <div class="modal-footer">
+            <button class="btn-task-action" style="background:#EEF2FF; color:#4338CA; border:1px solid #C7D2FE; font-weight:600;" onclick="EdgeVaultApp.openStorageFlowDemo('${m.id}')">🔬 Demo Primary vs Secondary Flow</button>
+            <button class="btn-task-action" style="background:var(--primary-blue-pastel); color:var(--primary-blue-dark); font-weight:600;" onclick="EdgeVaultApp.openSimulateTelemetryModal('${m.id}')">⚡ Test ML / Ingest Reading</button>
             <button class="btn-task-action" style="background:var(--soft-peach); color:var(--soft-peach-dark);" onclick="EdgeVaultApp.openReportIssueModal('${m.id}')">Report Undetected Issue</button>
             <button class="btn-task-action" onclick="EdgeVaultApp.openAddTaskModal('${m.id}')">Schedule Maintenance</button>
             <button class="btn-task-action" style="background:var(--bg-cream); color:var(--text-charcoal);" onclick="EdgeVaultApp.closeModal()">Close</button>
@@ -2339,6 +2382,453 @@
         </div>
       </div>
     `;
+  }
+
+  // 2a. Live Demonstration: Primary Cache vs Secondary Storage Flow
+  async function openStorageFlowDemo(machineId) {
+    const modal = document.getElementById('modals-container');
+    modal.innerHTML = `
+      <div class="modal-backdrop show" onclick="EdgeVaultApp.closeModal(event)">
+        <div class="modal-card modal-lg" onclick="event.stopPropagation()">
+          <div class="modal-header">
+            <div>
+              <div class="badge" style="background: #EEF2FF; color: #4338CA; border: 1px solid #C7D2FE; margin-bottom: 6px;">
+                E2 & E3: Storage Flow Verification (Algorithms 5 - 10)
+              </div>
+              <h3 class="modal-title">Live Demonstration: Primary Cache (RAM) vs Secondary Storage (Disk)</h3>
+              <div style="font-size: 12.5px; color: var(--text-muted); margin-top: 4px;">
+                Demonstrating Ingress dual-write, Primary Cache Hit (~2.8ms), Score-based Eviction, Secondary SQLite Fallback (~35ms), and Cache Warmup.
+              </div>
+            </div>
+            <button class="modal-close-btn" onclick="EdgeVaultApp.closeModal()">✕</button>
+          </div>
+
+          <div id="demo-flow-content" style="padding: 10px 0;">
+            <div style="text-align:center; padding: 30px;">
+              <div style="font-size: 14px; font-weight: 600; color: var(--text-charcoal); margin-bottom: 12px;">Running live memory & disk benchmark on asset ${machineId}...</div>
+              <div style="display:inline-block; width: 32px; height: 32px; border: 3px solid #E0E7FF; border-top-color: #4F46E5; border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
+            </div>
+          </div>
+
+          <div class="modal-footer" style="margin-top: 16px;">
+            <button class="btn-task-action" style="background:var(--bg-cream); color:var(--text-charcoal);" onclick="EdgeVaultApp.closeModal()">Close</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    try {
+      const res = await EdgeVaultAPI.demonstrateStorageFlow(machineId);
+      const container = document.getElementById('demo-flow-content');
+      if (!container || !res || !res.steps) return;
+
+      container.innerHTML = `
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px;">
+          <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px; padding: 14px; text-align: center;">
+            <div style="font-size: 11px; font-weight: 700; color: #166534; text-transform: uppercase;">Primary Cache (RAM) Hit Latency</div>
+            <div style="font-size: 26px; font-weight: 800; color: #15803D; margin: 4px 0;">${res.latency_summary.primary_ram_hit_ms} ms</div>
+            <div style="font-size: 11px; color: #166534;">O(1) Chained HashMap • Zero Disk Access</div>
+          </div>
+          <div style="background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; padding: 14px; text-align: center;">
+            <div style="font-size: 11px; font-weight: 700; color: #991B1B; text-transform: uppercase;">Secondary Storage (SQLite Disk) Miss Latency</div>
+            <div style="font-size: 26px; font-weight: 800; color: #DC2626; margin: 4px 0;">${res.latency_summary.secondary_sqlite_miss_ms} ms</div>
+            <div style="font-size: 11px; color: #991B1B;">Disk I/O Overhead • ${res.latency_summary.speedup} Slower than RAM</div>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          ${res.steps.map(s => `
+            <div style="background: var(--card-white); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px; border-left: 4px solid ${s.disk_accessed ? '#EF4444' : '#10B981'};">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <span style="font-weight: 700; font-size: 13.5px; color: var(--text-charcoal);"><span style="background: var(--bg-cream); padding: 2px 8px; border-radius: 4px; margin-right: 6px; font-size: 11.5px;">Step ${s.step}</span>${s.title}</span>
+                ${s.retrieval_latency_ms ? `<span class="badge ${s.disk_accessed ? 'critical' : 'healthy'}" style="font-size: 11px;">${s.retrieval_latency_ms} ms</span>` : ''}
+              </div>
+              <div style="font-size: 12.5px; color: var(--text-charcoal); margin-bottom: 6px;">${s.action}</div>
+              <div style="background: var(--bg-cream); padding: 8px 12px; border-radius: 6px; font-size: 12px; color: var(--text-muted); font-family: monospace;">
+                ${s.result || (s.primary_cache + ' • ' + s.secondary_storage)}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    } catch (err) {
+      const container = document.getElementById('demo-flow-content');
+      if (container) {
+        container.innerHTML = `<div style="color: #DC2626; padding: 20px; text-align: center;">Demonstration failed: ${err.message}</div>`;
+      }
+    }
+  }
+
+  // 2a-2. Interactive In-Memory Key-Value Store Console Modal (E2 Store)
+  function openKVConsoleModal() {
+    const modal = document.getElementById('modals-container');
+    modal.innerHTML = `
+      <div class="modal-backdrop show" onclick="EdgeVaultApp.closeModal(event)">
+        <div class="modal-card modal-lg" onclick="event.stopPropagation()" style="max-width: 760px;">
+          <div class="modal-header">
+            <div>
+              <div class="badge" style="background: #FDF2F8; color: #BE185D; border: 1px solid #FBCFE8; margin-bottom: 6px;">
+                E2: In-Memory Key-Value Store Engine (RAM Chained HashMap)
+              </div>
+              <h3 class="modal-title">EdgeVault In-Memory KV Cache Console</h3>
+              <div style="font-size: 12.5px; color: var(--text-muted); margin-top: 4px;">
+                Direct Key-Value command interface executing against Primary RAM Chained HashMap (E2) with SQLite WAL Persistence (E3).
+              </div>
+            </div>
+            <button class="modal-close-btn" onclick="EdgeVaultApp.closeModal()">✕</button>
+          </div>
+
+          <!-- Quick Presets -->
+          <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
+            <button class="btn-task-action" style="font-size: 11.5px; padding: 4px 10px; background: #F1F5F9;" onclick="EdgeVaultApp.setKVConsoleInput('PING')">PING</button>
+            <button class="btn-task-action" style="font-size: 11.5px; padding: 4px 10px; background: #F1F5F9;" onclick="EdgeVaultApp.setKVConsoleInput('KEYS *')">KEYS *</button>
+            <button class="btn-task-action" style="font-size: 11.5px; padding: 4px 10px; background: #F1F5F9;" onclick="EdgeVaultApp.setKVConsoleInput('GET PMP-101')">GET PMP-101</button>
+            <button class="btn-task-action" style="font-size: 11.5px; padding: 4px 10px; background: #F1F5F9;" onclick="EdgeVaultApp.setKVConsoleInput('TTL PMP-101')">TTL PMP-101</button>
+            <button class="btn-task-action" style="font-size: 11.5px; padding: 4px 10px; background: #F1F5F9;" onclick="EdgeVaultApp.setKVConsoleInput('DBSIZE')">DBSIZE</button>
+            <button class="btn-task-action" style="font-size: 11.5px; padding: 4px 10px; background: #F1F5F9;" onclick="EdgeVaultApp.setKVConsoleInput('INFO')">INFO</button>
+            <button class="btn-task-action" style="font-size: 11.5px; padding: 4px 10px; background: #FEE2E2; color: #991B1B;" onclick="EdgeVaultApp.setKVConsoleInput('EVICT')">EVICT (Alg 7)</button>
+            <button class="btn-task-action" style="font-size: 11.5px; padding: 4px 10px; background: #DCFCE7; color: #166534;" onclick="EdgeVaultApp.setKVConsoleInput('RECOVER')">RECOVER (Alg 10)</button>
+          </div>
+
+          <!-- Terminal Screen -->
+          <div style="background: #0F172A; color: #F8FAFC; border-radius: 8px; font-family: 'Consolas', 'Courier New', monospace; padding: 16px; border: 1px solid #334155;">
+            <div style="color: #38BDF8; font-weight: bold; font-size: 13px; margin-bottom: 4px;">EdgeVault In-Memory KV Store v7.2-Hybrid</div>
+            <div style="color: #64748B; font-size: 11px; margin-bottom: 12px;">Port 5000 • Primary: RAM Chained Bucket • Secondary: SQLite WAL Persistence</div>
+
+            <div id="kv-terminal-output" style="max-height: 280px; overflow-y: auto; font-size: 12.5px; line-height: 1.5; padding-right: 6px;">
+              <div style="color: #94A3B8;">Type standard KV store commands or click quick presets above.</div>
+            </div>
+
+            <div style="display: flex; gap: 8px; margin-top: 12px; border-top: 1px solid #1E293B; padding-top: 10px;">
+              <span style="color: #38BDF8; font-weight: bold; font-size: 13px; line-height: 2;">edgevault-kv:5000&gt;</span>
+              <input type="text" id="kv-cmd-input" style="flex: 1; background: #1E293B; border: 1px solid #334155; border-radius: 4px; padding: 6px 10px; color: #F8FAFC; font-family: inherit; font-size: 13px; outline: none;" placeholder="e.g. GET PMP-101 or KEYS *" onkeydown="if(event.key==='Enter') EdgeVaultApp.execKVConsoleCmd()">
+              <button class="btn-task-action" style="padding: 6px 16px; font-size: 12px; background: #38BDF8; color: #0F172A; font-weight: bold; border: none;" onclick="EdgeVaultApp.execKVConsoleCmd()">Execute</button>
+            </div>
+          </div>
+
+          <div class="modal-footer" style="margin-top: 14px;">
+            <button class="btn-task-action" style="background:var(--bg-cream); color:var(--text-charcoal);" onclick="EdgeVaultApp.closeModal()">Close</button>
+          </div>
+        </div>
+      </div>
+    `;
+    setTimeout(() => {
+      const inp = document.getElementById('kv-cmd-input');
+      if (inp) inp.focus();
+    }, 100);
+  }
+
+  function setKVConsoleInput(cmdText) {
+    const inp = document.getElementById('kv-cmd-input');
+    if (inp) {
+      inp.value = cmdText;
+      inp.focus();
+    }
+  }
+
+  async function execKVConsoleCmd() {
+    const inp = document.getElementById('kv-cmd-input');
+    const out = document.getElementById('kv-terminal-output');
+    if (!inp || !out) return;
+    const cmd = inp.value.trim();
+    if (!cmd) return;
+
+    out.innerHTML += `<div style="margin-top: 8px; color: #F8FAFC;"><span style="color: #38BDF8;">edgevault-kv:5000&gt;</span> ${cmd}</div>`;
+    inp.value = '';
+
+    try {
+      const res = await fetch('/api/kv/command', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command: cmd })
+      });
+      const data = await res.json();
+
+      if (data.error) {
+        out.innerHTML += `<div style="color: #EF4444; margin-left: 12px;">(error) ${data.error}</div>`;
+      } else {
+        const result = data.result;
+        const src = data.source || 'RAM';
+        const lat = data.latency_ms || 0.3;
+        const tag = `<span style="color: #94A3B8; font-size: 11px;"> [${src} • ${lat}ms]</span>`;
+
+        if (result === null || result === undefined) {
+          out.innerHTML += `<div style="color: #94A3B8; margin-left: 12px;">(nil)${tag}</div>`;
+        } else if (typeof result === 'boolean') {
+          out.innerHTML += `<div style="color: #F8FAFC; margin-left: 12px;">(integer) ${result ? 1 : 0}${tag}</div>`;
+        } else if (typeof result === 'number') {
+          out.innerHTML += `<div style="color: #F8FAFC; margin-left: 12px;">(integer) ${result}${tag}</div>`;
+        } else if (Array.isArray(result)) {
+          if (result.length === 0) {
+            out.innerHTML += `<div style="color: #94A3B8; margin-left: 12px;">(empty list or set)${tag}</div>`;
+          } else {
+            const listHtml = result.map((item, i) => `<div>${i + 1}) "${item}"</div>`).join('');
+            out.innerHTML += `<div style="color: #F8FAFC; margin-left: 12px;">${listHtml}${tag}</div>`;
+          }
+        } else if (typeof result === 'object') {
+          out.innerHTML += `<div style="color: #A3E635; margin-left: 12px; white-space: pre-wrap; font-size: 11.5px;">${JSON.stringify(result, null, 2)}${tag}</div>`;
+        } else {
+          out.innerHTML += `<div style="color: #A3E635; margin-left: 12px;">"${result}"${tag}</div>`;
+        }
+      }
+    } catch (err) {
+      out.innerHTML += `<div style="color: #EF4444; margin-left: 12px;">(error) Connection failed: ${err.message}</div>`;
+    }
+
+    out.scrollTop = out.scrollHeight;
+  }
+
+  // 2b. Simulate Sensor Reading & Test ML Engine Modal
+  function openSimulateTelemetryModal(prefillMachineId = '') {
+    const targetId = prefillMachineId || (state.machines[0] ? state.machines[0].id : 'CMP-220');
+    const m = state.machines.find(x => x.id === targetId) || state.machines[0] || {};
+
+    const machineOptions = state.machines.map(mac =>
+      `<option value="${mac.id}" ${mac.id === targetId ? 'selected' : ''}>${mac.id} • ${mac.name} (${mac.status})</option>`
+    ).join('');
+
+    const modal = document.getElementById('modals-container');
+    modal.innerHTML = `
+      <div class="modal-backdrop show" onclick="EdgeVaultApp.closeModal(event)">
+        <div class="modal-card modal-lg" onclick="event.stopPropagation()">
+          <div class="modal-header">
+            <div>
+              <div class="badge" style="background: #FAF5FF; color: #7E22CE; border: 1px solid #C084FC; margin-bottom: 6px;">
+                E5: Hybrid Machine Learning Engine (0.6 R(x) + 0.4 A(x))
+              </div>
+              <h3 class="modal-title">Simulate Sensor Telemetry & Test ML Classification</h3>
+              <div style="font-size: 12.5px; color: var(--text-muted); margin-top: 4px;">
+                Enter live sensor inputs or select a benchmark preset to test real-time classification, risk scoring, and automated alert triggering.
+              </div>
+            </div>
+            <button class="modal-close-btn" onclick="EdgeVaultApp.closeModal()">✕</button>
+          </div>
+
+          <!-- Benchmark Presets from KLE Tech ML Presentation -->
+          <div style="background: var(--bg-cream); padding: 14px; border-radius: var(--radius-md); margin-bottom: 18px; border: 1px solid var(--border-color);">
+            <div style="font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">
+              Quick Load Benchmark Presets (from Slide 16):
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="btn-task-action" style="background: #F0FDF4; color: #15803D; border: 1px solid #86EFAC; font-size: 12px;"
+                onclick="EdgeVaultApp.loadMLPreset('healthy')">
+                🟢 Pump C (Nominal / Healthy)
+              </button>
+              <button type="button" class="btn-task-action" style="background: #FEFCE8; color: #A16207; border: 1px solid #FDE047; font-size: 12px;"
+                onclick="EdgeVaultApp.loadMLPreset('warning')">
+                🟡 Pump B (Moderate Drift / Warning)
+              </button>
+              <button type="button" class="btn-task-action" style="background: #FEF2F2; color: #DC2626; border: 1px solid #FCA5A5; font-size: 12px;"
+                onclick="EdgeVaultApp.loadMLPreset('bearing')">
+                🔴 Pump A (Critical Bearing Failure)
+              </button>
+              <button type="button" class="btn-task-action" style="background: #FFF7ED; color: #C2410C; border: 1px solid #FDBA74; font-size: 12px;"
+                onclick="EdgeVaultApp.loadMLPreset('thermal')">
+                🔥 Thermal Runaway (Overheating)
+              </button>
+            </div>
+          </div>
+
+          <form onsubmit="EdgeVaultApp.handleSimulateTelemetry(event)">
+            <div class="form-group" style="margin-bottom: 14px;">
+              <label>Target Machine Asset</label>
+              <select id="sim-m-id" class="form-select" onchange="EdgeVaultApp.syncSimMachine(this.value)">
+                ${machineOptions}
+              </select>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label>Temperature (°C) <span style="font-size: 11px; color: var(--text-muted);">(Normal: 60-75°C, Critical > 80°C)</span></label>
+                <input type="number" step="0.1" id="sim-temp" class="form-input" required value="${m.temp || 70.0}">
+              </div>
+              <div class="form-group">
+                <label>Vibration (mm/s) <span style="font-size: 11px; color: var(--text-muted);">(Normal: 1.0-2.5, Critical > 3.5)</span></label>
+                <input type="number" step="0.1" id="sim-vib" class="form-input" required value="${m.vibration || 2.1}">
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label>Pressure (psi) <span style="font-size: 11px; color: var(--text-muted);">(Normal: 140-180 psi)</span></label>
+                <input type="number" step="0.1" id="sim-pres" class="form-input" required value="${m.pressure || 165.0}">
+              </div>
+              <div class="form-group">
+                <label>Speed (RPM) <span style="font-size: 11px; color: var(--text-muted);">(Nominal: 1450-1800)</span></label>
+                <input type="number" id="sim-rpm" class="form-input" required value="${m.rpm || 1500}">
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label>Flow Rate (L/min)</label>
+                <input type="number" step="0.1" id="sim-flow" class="form-input" required value="${m.flow_rate || 10.5}">
+              </div>
+              <div class="form-group">
+                <label>Operational Hours</label>
+                <input type="number" id="sim-hours" class="form-input" required value="${m.hours || 3400}">
+              </div>
+            </div>
+
+            <!-- Real-time Diagnostic Preview Box (populated after inference) -->
+            <div id="sim-result-box" style="display: none; background: #FFFFFF; border: 1.5px solid var(--border-color); border-radius: var(--radius-md); padding: 16px; margin-top: 16px;">
+            </div>
+
+            <div class="modal-footer" style="margin-top: 20px;">
+              <button type="button" class="btn-task-action" style="background:var(--bg-cream); color:var(--text-charcoal);" onclick="EdgeVaultApp.closeModal()">Close</button>
+              <button type="submit" id="btn-run-sim" class="btn-primary-pastel" style="width: auto; padding: 9px 24px; background: linear-gradient(135deg, #7E22CE 0%, #A855F7 100%); color: #FFFFFF;">
+                ⚡ Run ML Classification & Ingest
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    `;
+  }
+
+  function syncSimMachine(machineId) {
+    const m = state.machines.find(x => x.id === machineId);
+    if (!m) return;
+    const tempIn = document.getElementById('sim-temp');
+    const vibIn = document.getElementById('sim-vib');
+    const presIn = document.getElementById('sim-pres');
+    const rpmIn = document.getElementById('sim-rpm');
+    const flowIn = document.getElementById('sim-flow');
+    const hoursIn = document.getElementById('sim-hours');
+    if (tempIn) tempIn.value = m.temp || 70.0;
+    if (vibIn) vibIn.value = m.vibration || 2.1;
+    if (presIn) presIn.value = m.pressure || 165.0;
+    if (rpmIn) rpmIn.value = m.rpm || 1500;
+    if (flowIn) flowIn.value = m.flow_rate || 10.5;
+    if (hoursIn) hoursIn.value = m.hours || 3400;
+  }
+
+  function loadMLPreset(type) {
+    const tempIn = document.getElementById('sim-temp');
+    const vibIn = document.getElementById('sim-vib');
+    const presIn = document.getElementById('sim-pres');
+    const rpmIn = document.getElementById('sim-rpm');
+    const flowIn = document.getElementById('sim-flow');
+    const hoursIn = document.getElementById('sim-hours');
+
+    if (type === 'healthy') {
+      tempIn.value = 68.0;
+      vibIn.value = 1.4;
+      presIn.value = 145.0;
+      rpmIn.value = 1480;
+      flowIn.value = 10.5;
+      hoursIn.value = 800;
+    } else if (type === 'warning') {
+      tempIn.value = 78.0;
+      vibIn.value = 3.2;
+      presIn.value = 170.0;
+      rpmIn.value = 1650;
+      flowIn.value = 11.0;
+      hoursIn.value = 3200;
+    } else if (type === 'bearing') {
+      tempIn.value = 86.0;
+      vibIn.value = 5.4;
+      presIn.value = 195.0;
+      rpmIn.value = 1780;
+      flowIn.value = 12.5;
+      hoursIn.value = 5500;
+    } else if (type === 'thermal') {
+      tempIn.value = 96.0;
+      vibIn.value = 3.6;
+      presIn.value = 220.0;
+      rpmIn.value = 2100;
+      flowIn.value = 13.0;
+      hoursIn.value = 7200;
+    }
+  }
+
+  async function handleSimulateTelemetry(e) {
+    e.preventDefault();
+    const machineId = document.getElementById('sim-m-id').value;
+    const temp = parseFloat(document.getElementById('sim-temp').value);
+    const vib = parseFloat(document.getElementById('sim-vib').value);
+    const pres = parseFloat(document.getElementById('sim-pres').value);
+    const rpm = parseInt(document.getElementById('sim-rpm').value);
+    const flow = parseFloat(document.getElementById('sim-flow').value);
+    const hours = parseInt(document.getElementById('sim-hours').value);
+
+    const btn = document.getElementById('btn-run-sim');
+    btn.disabled = true;
+    btn.innerText = 'Evaluating ML Models...';
+
+    try {
+      let res = null;
+      if (window.EdgeVaultAPI) {
+        res = await EdgeVaultAPI.addMachineReading(machineId, {
+          machine_id: machineId,
+          temperature: temp,
+          vibration: vib,
+          pressure: pres,
+          flow_rate: flow,
+          rpm: rpm,
+          operational_hours: hours
+        });
+      }
+
+      // Re-fetch machines and alerts to sync UI
+      const freshMachines = await EdgeVaultAPI.getMachines();
+      if (freshMachines) state.machines = freshMachines;
+      const freshAlerts = await EdgeVaultAPI.getAlerts();
+      if (freshAlerts) state.alerts = freshAlerts;
+
+      // Update result box in modal
+      const resBox = document.getElementById('sim-result-box');
+      if (resBox && res) {
+        resBox.style.display = 'block';
+        const st = res.machine_status || 'Healthy';
+        const badgeClass = st === 'Abnormal' ? 'critical' : (st === 'Maintenance Required' ? 'warning' : 'healthy');
+        const alertHtml = res.alert_created
+          ? `<div style="background: #FEF2F2; border-left: 4px solid #DC2626; padding: 10px; border-radius: 6px; margin-top: 10px; font-size: 12px; color: #991B1B;">
+               <strong>⚡ Automated Alert Created:</strong> ${res.alert_id} (${res.alert_severity} Severity) — Dispatched to Alert Queue!
+             </div>`
+          : `<div style="background: #F0FDF4; border-left: 4px solid #16A34A; padding: 10px; border-radius: 6px; margin-top: 10px; font-size: 12px; color: #166534;">
+               <strong>✓ Nominal State:</strong> Telemetry within safe operating parameters. No alert triggered.
+             </div>`;
+
+        resBox.innerHTML = `
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div style="font-weight: 700; font-size: 14px; color: #1E293B;">Live ML Inference Result</div>
+            <span class="badge ${badgeClass}" style="font-size: 12px;">${st}</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px;">
+            <div style="background: #F8FAFC; padding: 10px; border-radius: 6px; text-align: center;">
+              <div style="font-size: 10px; color: #64748B;">RF Probability R(x)</div>
+              <div style="font-size: 18px; font-weight: 800; color: #1D4ED8;">${(res.rf_risk_probability || 0).toFixed(3)}</div>
+            </div>
+            <div style="background: #F8FAFC; padding: 10px; border-radius: 6px; text-align: center;">
+              <div style="font-size: 10px; color: #64748B;">IF Anomaly A(x)</div>
+              <div style="font-size: 18px; font-weight: 800; color: #7E22CE;">${(res.if_anomaly_score || 0).toFixed(3)}</div>
+            </div>
+            <div style="background: #F8FAFC; padding: 10px; border-radius: 6px; text-align: center;">
+              <div style="font-size: 10px; color: #64748B;">Hybrid Risk H(x)</div>
+              <div style="font-size: 18px; font-weight: 800; color: #C2410C;">${(res.hybrid_risk_score || 0).toFixed(3)}</div>
+            </div>
+            <div style="background: #F8FAFC; padding: 10px; border-radius: 6px; text-align: center;">
+              <div style="font-size: 10px; color: #64748B;">Cache Priority</div>
+              <div style="font-size: 18px; font-weight: 800; color: #15803D;">${(res.priority || 0).toFixed(1)} / 10</div>
+            </div>
+          </div>
+          <div style="font-size: 12.5px; color: #334155; margin-bottom: 6px;">
+            <strong>Diagnosed Condition:</strong> ${res.issue_detected || 'Nominal operating conditions.'}
+          </div>
+          <div style="font-size: 12.5px; color: #334155;">
+            <strong>Actionable Recommendation:</strong> ${res.recommendation || 'Standard inspection.'}
+          </div>
+          ${alertHtml}
+        `;
+      }
+      renderCurrentPage();
+    } catch (err) {
+      alert("Error evaluating telemetry: " + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerText = '⚡ Run ML Classification & Ingest';
+    }
   }
 
   // 3. Manual Issue Reporting Modal (Labeled "Manually Reported - Not Detected by Model")
@@ -2474,68 +2964,13 @@
     alert(`Alert created and labeled: "Manually Reported - Not Detected by Model" in SQLite & Triage Queue.`);
   }
 
-  // 4. Role Switcher Modal
+  // Role Switching disabled in production enterprise mode
   function openRoleModal() {
-    const modal = document.getElementById('modals-container');
-    const roles = [
-      { name: 'Factory Operator', desc: 'Shift view, live Line A telemetry, donut health mix & floor alerts' },
-      { name: 'Maintenance Engineer', desc: 'Maintenance control center, task board & machine risk rankings' },
-      { name: 'Production Supervisor', desc: 'Line readiness (Packaging, Mixing, Utilities) & progress tracking' },
-      { name: 'Plant Manager', desc: 'Executive performance, historical health trends & briefing export' },
-      { name: 'System Administrator', desc: 'Hybrid RAM cache telemetry, SQLite WAL status & recovery' }
-    ];
-
-    modal.innerHTML = `
-      <div class="modal-backdrop show" onclick="EdgeVaultApp.closeModal(event)">
-        <div class="modal-card" onclick="event.stopPropagation()">
-          <div class="modal-header">
-            <h3 class="modal-title">Switch Active Role Workspace</h3>
-            <button class="modal-close-btn" onclick="EdgeVaultApp.closeModal()">✕</button>
-          </div>
-
-          <div style="display:flex; flex-direction:column; gap:10px;">
-            ${roles
-              .map(
-                (r) => `
-              <div style="padding:14px 18px; border-radius:var(--radius-md); border:1px solid ${state.currentUser.role === r.name ? 'var(--primary-blue-dark)' : 'var(--border-color)'}; background:${state.currentUser.role === r.name ? 'var(--primary-blue-light)' : 'var(--card-white)'}; cursor:pointer; display:flex; justify-content:space-between; align-items:center;"
-                   onclick="EdgeVaultApp.changeRole('${r.name}')">
-                <div>
-                  <div style="font-weight:700; color:var(--text-charcoal); font-size:14px;">${r.name}</div>
-                  <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">${r.desc}</div>
-                </div>
-                ${state.currentUser.role === r.name ? `<span class="badge healthy">Active</span>` : `<span style="font-size:12px; color:var(--primary-blue-dark); font-weight:600;">Select</span>`}
-              </div>
-            `
-              )
-              .join('')}
-          </div>
-        </div>
-      </div>
-    `;
+    // Role is fixed to authenticated employee account; role switching is disabled.
   }
 
   function changeRole(newRole) {
-    state.currentUser.role = newRole;
-    if (newRole === 'Maintenance Engineer') {
-      state.currentUser.name = 'Morgan Lee';
-      state.currentUser.employeeId = 'EV-1082';
-    } else if (newRole === 'Production Supervisor') {
-      state.currentUser.name = 'David Vance';
-      state.currentUser.employeeId = 'EV-3310';
-    } else if (newRole === 'Plant Manager') {
-      state.currentUser.name = 'Elena Rostova';
-      state.currentUser.employeeId = 'EV-4091';
-    } else if (newRole === 'System Administrator') {
-      state.currentUser.name = 'Marcus Chen';
-      state.currentUser.employeeId = 'EV-9001';
-    } else {
-      state.currentUser.name = 'Avery Morgan';
-      state.currentUser.employeeId = 'EV-2048';
-    }
-
-    closeModal();
-    updateUserDisplay();
-    renderCurrentPage();
+    // Role is fixed to authenticated employee account; role switching is disabled.
   }
 
   // 5. Add Maintenance Task Modal
@@ -2580,11 +3015,10 @@
 
             <div class="form-grid-2">
               <div class="form-group">
-                <label>Assigned Engineer</label>
+                <label>Assigned Personnel</label>
                 <select id="tsk-assignee" class="form-select">
-                  <option value="Morgan Lee">Morgan Lee (Senior Mechanical Tech)</option>
-                  <option value="Avery Morgan">Avery Morgan (Operations Specialist)</option>
-                  <option value="David Vance">David Vance (Shift Lead)</option>
+                  ${(state.users && state.users.length ? state.users : (state.currentUser ? [state.currentUser] : []))
+                    .map(u => `<option value="${u.name}">${u.name} (${u.role})</option>`).join('') || '<option value="Shift Engineer">Shift Engineer</option>'}
                 </select>
               </div>
               <div class="form-group">
@@ -2742,11 +3176,11 @@
             <div class="form-grid-2">
               <div class="form-group">
                 <label>Full Name</label>
-                <input type="text" id="usr-name" class="form-input" required placeholder="Elena Vance">
+                <input type="text" id="usr-name" class="form-input" required placeholder="e.g. Elena Vance">
               </div>
               <div class="form-group">
-                <label>Employee ID</label>
-                <input type="text" id="usr-empid" class="form-input" required placeholder="EV-5120">
+                <label>Employee ID <span style="font-size: 11px; color: var(--primary-blue-dark); font-weight: 600;">(Auto-assigned)</span></label>
+                <input type="text" class="form-input" value="Auto-assigned (e.g. EV-1001)" disabled style="opacity: 0.8; cursor: not-allowed; background: #F3F4F6;">
               </div>
             </div>
 
@@ -2780,7 +3214,6 @@
   async function handleAddUser(e) {
     e.preventDefault();
     const name = document.getElementById('usr-name').value;
-    const empid = document.getElementById('usr-empid').value;
     const email = document.getElementById('usr-email').value;
     const role = document.getElementById('usr-role').value;
 
@@ -2788,7 +3221,6 @@
       if (window.EdgeVaultAPI) {
         const created = await EdgeVaultAPI.createUser({
           full_name: name,
-          employee_id: empid,
           email: email,
           role: role,
           password: 'password123',
@@ -2804,19 +3236,15 @@
           status: created.status,
           last_login: created.last_login || 'Never'
         });
+        alert(`User ${name} registered successfully with auto-assigned Employee ID: ${created.employee_id}!`);
       }
     } catch (err) {
-      console.warn("API createUser fallback:", err.message);
-      state.users.push({
-        id: 'USR-' + (state.users.length + 1),
-        name, email, employee_id: empid, role,
-        department: 'Operations', status: 'Active', last_login: 'Never'
-      });
+      console.warn("API createUser note:", err.message);
+      alert(`Could not create user: ${err.message}`);
     }
 
     closeModal();
     renderCurrentPage();
-    alert(`User ${name} registered successfully with role: ${role}`);
   }
 
   async function toggleUserStatus(userId) {
@@ -3039,37 +3467,92 @@ Report Prepared by EdgeVault Intelligence Autonomous Engine.
   }
 
   // ==========================================================================
-  // REAL-TIME TELEMETRY STREAM SIMULATION
+  // REAL-TIME TELEMETRY STREAM SIMULATION WITH LIVE ML ENGINE & REAL DATA
   // ==========================================================================
   function startTelemetrySimulation() {
     if (state.simTimer) clearInterval(state.simTimer);
-    state.simTimer = setInterval(() => {
-      if (!state.telemetrySimActive) return;
+    state.simTimer = setInterval(async () => {
+      if (!state.telemetrySimActive || !state.machines || state.machines.length === 0) return;
 
-      // Randomly tweak 2-3 machines
-      for (let i = 0; i < 3; i++) {
-        const m = state.machines[Math.floor(Math.random() * state.machines.length)];
-        if (m.status !== 'Offline') {
-          // Slight fluctuation
-          m.temp = parseFloat((m.temp + (Math.random() * 0.8 - 0.4)).toFixed(1));
-          m.vibration = parseFloat(Math.max(0.5, m.vibration + (Math.random() * 0.2 - 0.1)).toFixed(1));
-          m.pressure = parseFloat((m.pressure + (Math.random() * 1.5 - 0.75)).toFixed(1));
-          m.rpm = Math.max(800, m.rpm + Math.floor(Math.random() * 21 - 10));
+      // Pick 1 machine per cycle to ingest real-world reading to backend
+      const targetMachine = state.machines[Math.floor(Math.random() * state.machines.length)];
+      if (targetMachine && targetMachine.status !== 'Offline') {
+        // Real-world sensor physics drift
+        let newTemp = targetMachine.temp + (Math.random() * 1.2 - 0.6);
+        let newVib = targetMachine.vibration + (Math.random() * 0.3 - 0.15);
+        let newPress = targetMachine.pressure + (Math.random() * 2.0 - 1.0);
+        let newRpm = targetMachine.rpm + Math.floor(Math.random() * 21 - 10);
+        let newHours = (targetMachine.hours || 3500) + 0.05;
 
-          // If vibration spikes, update anomaly score
-          if (m.vibration > 4.5 && m.status === 'Healthy') {
-            m.status = 'Abnormal';
-            m.anomaly_score = parseFloat((Math.random() * 0.2 + 0.75).toFixed(2));
-            m.priority = parseFloat((m.anomaly_score * 10).toFixed(1));
+        // Realistic industrial degradation for high-stress machines
+        if (targetMachine.id === 'CMP-220' || targetMachine.id === 'FAN-020' || Math.random() < 0.15) {
+          newVib = Math.max(3.6, Math.min(6.2, newVib + 0.2));
+          newTemp = Math.max(78.0, Math.min(94.0, newTemp + 0.3));
+        } else {
+          newVib = Math.max(0.6, Math.min(3.2, newVib));
+          newTemp = Math.max(55.0, Math.min(78.0, newTemp));
+        }
+
+        newTemp = parseFloat(newTemp.toFixed(1));
+        newVib = parseFloat(newVib.toFixed(1));
+        newPress = parseFloat(newPress.toFixed(1));
+
+        // Update local object immediately for smooth UI
+        targetMachine.temp = newTemp;
+        targetMachine.vibration = newVib;
+        targetMachine.pressure = newPress;
+        targetMachine.rpm = newRpm;
+        targetMachine.hours = parseFloat(newHours.toFixed(1));
+
+        // Submit to Backend Engine & ML Model
+        if (window.EdgeVaultAPI && EdgeVaultAPI.getToken()) {
+          try {
+            const readingRes = await EdgeVaultAPI.addMachineReading(targetMachine.id, {
+              machine_id: targetMachine.id,
+              temperature: newTemp,
+              vibration: newVib,
+              pressure: newPress,
+              flow_rate: targetMachine.flow_rate || 12.0,
+              rpm: newRpm,
+              operational_hours: targetMachine.hours
+            });
+
+            if (readingRes) {
+              targetMachine.status = readingRes.status || targetMachine.status;
+              targetMachine.anomaly_score = readingRes.anomaly_score !== undefined ? readingRes.anomaly_score : targetMachine.anomaly_score;
+              targetMachine.priority = readingRes.priority !== undefined ? readingRes.priority : targetMachine.priority;
+              targetMachine.issue_detected = readingRes.issue_detected || targetMachine.issue_detected;
+              targetMachine.recommendation = readingRes.recommendation || targetMachine.recommendation;
+            }
+          } catch (e) {
+            // Silently handled
+          }
+        } else {
+          // Client-side rule evaluation if offline
+          if (newVib > 3.8 || newTemp > 85.0) {
+            targetMachine.status = 'Abnormal';
+            targetMachine.anomaly_score = 0.88;
+            targetMachine.priority = 8.8;
+          } else if (newVib > 2.8 || newTemp > 76.0) {
+            targetMachine.status = 'Maintenance Required';
+            targetMachine.anomaly_score = 0.52;
+            targetMachine.priority = 5.2;
+          } else {
+            targetMachine.status = 'Healthy';
+            targetMachine.anomaly_score = 0.14;
+            targetMachine.priority = 1.4;
           }
         }
       }
 
-      // If on dashboard, selectively re-render or update
+      // Re-render dashboard or machines table if active
       if (state.currentPage === 'dashboard') {
-        renderCurrentPage();
+        const lineTable = document.querySelector('.live-signal-table tbody, .clean-table tbody');
+        if (lineTable) {
+          renderRoleDashboard(document.getElementById('page-container'));
+        }
       }
-    }, 3000);
+    }, 3500);
   }
 
   function toggleTelemetrySim() {
@@ -3151,124 +3634,214 @@ Report Prepared by EdgeVault Intelligence Autonomous Engine.
     const regContainer = document.getElementById('form-register-container');
     const tabLogin = document.getElementById('tab-login');
     const tabReg = document.getElementById('tab-register');
+    const loginErr = document.getElementById('login-error-alert');
+    const regErr = document.getElementById('register-error-alert');
+
+    if (loginErr) { loginErr.style.display = 'none'; loginErr.textContent = ''; }
+    if (regErr) { regErr.style.display = 'none'; regErr.textContent = ''; }
 
     if (tab === 'login') {
-      loginContainer.style.display = 'block';
-      regContainer.style.display = 'none';
-      tabLogin.classList.add('active');
-      tabReg.classList.remove('active');
+      if (loginContainer) loginContainer.style.display = 'block';
+      if (regContainer) regContainer.style.display = 'none';
+      if (tabLogin) tabLogin.classList.add('active');
+      if (tabReg) tabReg.classList.remove('active');
     } else {
-      loginContainer.style.display = 'none';
-      regContainer.style.display = 'block';
-      tabLogin.classList.remove('active');
-      tabReg.classList.add('active');
+      if (loginContainer) loginContainer.style.display = 'none';
+      if (regContainer) regContainer.style.display = 'block';
+      if (tabLogin) tabLogin.classList.remove('active');
+      if (tabReg) tabReg.classList.add('active');
+    }
+  }
+
+  function showAuthError(type, message) {
+    const alertId = type === 'register' ? 'register-error-alert' : 'login-error-alert';
+    const alertBox = document.getElementById(alertId);
+    if (alertBox) {
+      alertBox.innerHTML = `
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="flex-shrink:0;">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span>${message}</span>
+      `;
+      alertBox.style.display = 'flex';
+    }
+  }
+
+  function togglePasswordVisibility(inputId, toggleBtn) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    const isPassword = input.type === 'password';
+    input.type = isPassword ? 'text' : 'password';
+    if (toggleBtn) {
+      toggleBtn.innerHTML = isPassword
+        ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`
+        : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
     }
   }
 
   async function handleRegister(e) {
     e.preventDefault();
-    const fullName = document.getElementById('reg-fullname').value;
-    const empId = document.getElementById('reg-empid').value;
-    const email = document.getElementById('reg-email').value;
-    const role = document.getElementById('reg-role').value;
-    const password = document.getElementById('reg-password').value;
-
-    try {
-      if (window.EdgeVaultAPI) {
-        const res = await EdgeVaultAPI.register(fullName, empId, email, role, password);
-        if (res && res.user) {
-          state.currentUser = {
-            name: res.user.full_name,
-            email: res.user.email,
-            employeeId: res.user.employee_id,
-            role: res.user.role,
-            department: res.user.department || 'Shift A Operations'
-          };
-        }
-      }
-    } catch (err) {
-      console.warn("Register API fallback:", err.message);
-      state.currentUser = {
-        name: fullName, email: email, employeeId: empId, role: role, department: 'Shift A Operations'
-      };
+    const alertBox = document.getElementById('register-error-alert');
+    if (alertBox) {
+      alertBox.style.display = 'none';
+      alertBox.textContent = '';
     }
 
-    document.getElementById('auth-view').style.display = 'none';
-    document.getElementById('app-view').style.display = 'flex';
-    updateUserDisplay();
-    renderCurrentPage();
+    const fullName = document.getElementById('reg-fullname').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
+    const dept = document.getElementById('reg-dept') ? document.getElementById('reg-dept').value.trim() : 'Operations';
+    const role = document.getElementById('reg-role').value;
+    const password = document.getElementById('reg-password').value;
+    const submitBtn = document.getElementById('btn-reg-submit');
+
+    if (!fullName || !email || !password) {
+      showAuthError('register', 'Please fill in your name, email, and password.');
+      return;
+    }
+    if (password.length < 6) {
+      showAuthError('register', 'Password must be at least 6 characters long.');
+      return;
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span>Creating Account...</span>';
+    }
+
+    try {
+      if (!window.EdgeVaultAPI) {
+        throw new Error("EdgeVault backend service is not reachable.");
+      }
+
+      // Automatically assigned by backend & stored in Supabase lpznjxutxinxyzuvdhlu
+      const res = await EdgeVaultAPI.register(fullName, '', email, role, password, dept);
+      if (res && res.user) {
+        state.currentUser = {
+          id: res.user.id,
+          name: res.user.full_name,
+          email: res.user.email,
+          employeeId: res.user.employee_id,
+          role: res.user.role,
+          department: res.user.department || dept || 'Operations'
+        };
+
+        // Transition to main application shell
+        document.getElementById('auth-view').style.display = 'none';
+        document.getElementById('app-view').style.display = 'flex';
+        updateUserDisplay();
+        renderCurrentPage();
+        startTelemetrySimulation();
+        loadBackendData();
+      } else {
+        throw new Error("Registration could not be completed. Please try again.");
+      }
+    } catch (err) {
+      console.error("Register error:", err);
+      let errMsg = err.message || "Failed to create account. Please verify input fields.";
+      if (errMsg.includes("already exists")) {
+        errMsg = err.message;
+      }
+      showAuthError('register', errMsg);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span>Create Account</span>';
+      }
+    }
   }
 
   async function handleLogin(e) {
     e.preventDefault();
-    const email = document.getElementById('login-email').value;
-    const role = document.getElementById('login-role').value;
+    const alertBox = document.getElementById('login-error-alert');
+    if (alertBox) {
+      alertBox.style.display = 'none';
+      alertBox.textContent = '';
+    }
+
+    const email = document.getElementById('login-email').value.trim();
     const password = document.getElementById('login-password').value;
+    const submitBtn = document.getElementById('btn-login-submit');
+
+    if (!email || !password) {
+      showAuthError('login', 'Please enter your work email or Employee ID and password.');
+      return;
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span>Signing In...</span>';
+    }
 
     try {
-      if (window.EdgeVaultAPI) {
-        const res = await EdgeVaultAPI.login(email, password, role);
-        if (res && res.user) {
-          state.currentUser = {
-            name: res.user.full_name,
-            email: res.user.email,
-            employeeId: res.user.employee_id,
-            role: res.user.role,
-            department: res.user.department || 'Shift A Operations'
-          };
-        }
+      if (!window.EdgeVaultAPI) {
+        throw new Error("EdgeVault backend service is not reachable.");
+      }
+
+      // Real API authentication - authenticated by database credentials
+      const res = await EdgeVaultAPI.login(email, password);
+      if (res && res.user) {
+        state.currentUser = {
+          id: res.user.id,
+          name: res.user.full_name,
+          email: res.user.email,
+          employeeId: res.user.employee_id,
+          role: res.user.role,
+          department: res.user.department || 'Operations'
+        };
+
+        // Transition to main application shell
+        document.getElementById('auth-view').style.display = 'none';
+        document.getElementById('app-view').style.display = 'flex';
+        updateUserDisplay();
+        renderCurrentPage();
+        startTelemetrySimulation();
+        loadBackendData();
+      } else {
+        throw new Error("Sign in failed. No user profile returned.");
       }
     } catch (err) {
-      console.warn("Login API note:", err.message);
-      state.currentUser = {
-        name: role === 'Maintenance Engineer' ? 'Morgan Lee' : role === 'Production Supervisor' ? 'David Vance' : role === 'Plant Manager' ? 'Elena Rostova' : role === 'System Administrator' ? 'Marcus Chen' : 'Avery Morgan',
-        email: email,
-        employeeId: 'EV-' + Math.floor(Math.random() * 8999 + 1000),
-        role: role,
-        department: 'Shift A Operations'
-      };
-    }
-
-    document.getElementById('auth-view').style.display = 'none';
-    document.getElementById('app-view').style.display = 'flex';
-    updateUserDisplay();
-    renderCurrentPage();
-  }
-
-  async function quickLogin(roleName) {
-    const roleEmailMap = {
-      'Factory Operator': 'avery@edgevault.io',
-      'Maintenance Engineer': 'morgan.lee@edgevault.io',
-      'Production Supervisor': 'david.vance@edgevault.io',
-      'Plant Manager': 'elena.rostova@edgevault.io',
-      'System Administrator': 'marcus.chen@edgevault.io'
-    };
-    const email = roleEmailMap[roleName] || 'avery@edgevault.io';
-    try {
-      if (window.EdgeVaultAPI) {
-        await EdgeVaultAPI.login(email, 'password123', roleName);
+      console.warn("Login failed:", err.message);
+      let errMsg = err.message || "Invalid credentials. Please verify your work email and password.";
+      if (errMsg.includes("401") || errMsg.toLowerCase().includes("credentials")) {
+        errMsg = "Invalid work email / Employee ID or password. Please verify and try again.";
+      } else if (errMsg.includes("403") || errMsg.toLowerCase().includes("deactivated")) {
+        errMsg = "This account has been deactivated. Please contact your plant administrator.";
       }
-    } catch (e) {
-      console.warn("Quick login API note:", e);
+      showAuthError('login', errMsg);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span>Sign In</span>';
+      }
     }
-    changeRole(roleName);
-    document.getElementById('auth-view').style.display = 'none';
-    document.getElementById('app-view').style.display = 'flex';
-    updateUserDisplay();
-    renderCurrentPage();
   }
 
   function logout() {
     if (window.EdgeVaultAPI) {
       EdgeVaultAPI.setToken('');
     }
+    state.currentUser = null;
+
+    const loginEmail = document.getElementById('login-email');
+    const loginPwd = document.getElementById('login-password');
+    if (loginEmail) loginEmail.value = '';
+    if (loginPwd) loginPwd.value = '';
+    const loginAlert = document.getElementById('login-error-alert');
+    if (loginAlert) loginAlert.style.display = 'none';
+    const regAlert = document.getElementById('register-error-alert');
+    if (regAlert) regAlert.style.display = 'none';
+
     document.getElementById('auth-view').style.display = 'flex';
     document.getElementById('app-view').style.display = 'none';
     switchAuthTab('login');
   }
 
   function toggleUserDropdown() {
-    const choice = confirm(`Logged in as ${state.currentUser.name} (${state.currentUser.role}).\n\nDo you want to sign out to the authentication screen?`);
+    const userName = state.currentUser ? state.currentUser.name : 'User';
+    const userRole = state.currentUser ? state.currentUser.role : 'Staff';
+    const choice = confirm(`Logged in as ${userName} (${userRole}).\n\nDo you want to sign out to the authentication screen?`);
     if (choice) {
       logout();
     }
@@ -3426,10 +3999,10 @@ Report Prepared by EdgeVault Intelligence Autonomous Engine.
     init,
     navigate,
     toggleSidebar,
+    togglePasswordVisibility,
     switchAuthTab,
     handleRegister,
     handleLogin,
-    quickLogin,
     logout,
     toggleUserDropdown,
     openNotificationsModal,
@@ -3449,6 +4022,10 @@ Report Prepared by EdgeVault Intelligence Autonomous Engine.
     openAddMachineModal,
     handleAddMachine,
     openMachineDetailsModal,
+    openStorageFlowDemo,
+    openKVConsoleModal,
+    execKVConsoleCmd,
+    setKVConsoleInput,
     openReportIssueModal,
     handleReportIssue,
     openAddTaskModal,
@@ -3470,7 +4047,11 @@ Report Prepared by EdgeVault Intelligence Autonomous Engine.
     exportDatasetJSON,
     saveSettings,
     acknowledgeAlert,
-    resolveAlert
+    resolveAlert,
+    openSimulateTelemetryModal,
+    loadMLPreset,
+    syncSimMachine,
+    handleSimulateTelemetry
   };
 
   // Run on DOM ready

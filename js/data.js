@@ -1218,58 +1218,7 @@ window.EdgeVaultData = {
       "parts": "VibraMetrics calibration kit"
     }
   ],
-  "users": [
-    {
-      "id": "USR-1",
-      "name": "Avery Morgan",
-      "email": "avery@edgevault.io",
-      "employee_id": "EV-2048",
-      "role": "Factory Operator",
-      "department": "Plant Floor - Shift A",
-      "status": "Active",
-      "last_login": "Just now"
-    },
-    {
-      "id": "USR-2",
-      "name": "Morgan Lee",
-      "email": "morgan.lee@edgevault.io",
-      "employee_id": "EV-1082",
-      "role": "Maintenance Engineer",
-      "department": "Plant 04 Engineering",
-      "status": "Active",
-      "last_login": "15 mins ago"
-    },
-    {
-      "id": "USR-3",
-      "name": "David Vance",
-      "email": "david.vance@edgevault.io",
-      "employee_id": "EV-3310",
-      "role": "Production Supervisor",
-      "department": "Operations Shift A",
-      "status": "Active",
-      "last_login": "1 hour ago"
-    },
-    {
-      "id": "USR-4",
-      "name": "Elena Rostova",
-      "email": "elena.rostova@edgevault.io",
-      "employee_id": "EV-4091",
-      "role": "Plant Manager",
-      "department": "Executive Plant Leadership",
-      "status": "Active",
-      "last_login": "2 hours ago"
-    },
-    {
-      "id": "USR-5",
-      "name": "Marcus Chen",
-      "email": "marcus.chen@edgevault.io",
-      "employee_id": "EV-9001",
-      "role": "System Administrator",
-      "department": "Edge Infrastructure & Telemetry",
-      "status": "Active",
-      "last_login": "Active now"
-    }
-  ],
+  "users": [],
   "ml_metrics": {
     "total_records": 20000,
     "train_records": 16000,

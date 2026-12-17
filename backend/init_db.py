@@ -3,18 +3,44 @@ import json
 import pandas as pd
 from datetime import datetime, timedelta
 from backend.config import settings
-from backend.database import engine, SessionLocal, Base
+from backend.database import engine, SessionLocal, Base, ensure_schema_migrations
 from backend.models import (
     User, Machine, MachineReading, MachinePrediction,
     MaintenanceRecord, Alert, ManualIssueReport, DatasetRecord
 )
 from backend.auth import get_password_hash
 from backend.ml_engine import ml_engine
-from backend.cache import hybrid_cache
+from backend.cache import hybrid_cache, machine_registry
+
+def refresh_machine_registry(db):
+    """Loads active/inactive machine flags from SQLite and swaps immutable registry atomically."""
+    rows = db.query(Machine.id, Machine.name, Machine.type, Machine.line, Machine.active).all()
+    entries = {
+        r.id: {
+            "id": r.id,
+            "name": r.name,
+            "type": r.type,
+            "line": r.line,
+            "active": int(getattr(r, "active", 1) if getattr(r, "active", 1) is not None else 1),
+        }
+        for r in rows
+    }
+    machine_registry.replace_all(entries)
 
 def init_database():
+    print("[InitDB] Verifying SQLite integrity / snapshot fallback...")
+    from backend.wal_persistence import sqlite_bridge, event_log
+    fb = sqlite_bridge.verify_or_fallback_startup()
+    if fb.get("fallback_used"):
+        engine.dispose()
+        event_log.add(
+            "SNAPSHOT_FALLBACK",
+            f"Restored primary DB from {fb.get('source')} snapshot (snapshot_lsn={fb.get('snapshot_lsn')}, newest_failed={fb.get('newest_failed')})",
+            "warn",
+        )
     print("[InitDB] Creating SQLite database tables...")
     Base.metadata.create_all(bind=engine)
+    ensure_schema_migrations()
     db = SessionLocal()
 
     try:
@@ -22,65 +48,8 @@ def init_database():
         print("[InitDB] Initializing Machine Learning Engine...")
         ml_engine.train_or_load()
 
-        # 2. Seed Users
-        if db.query(User).count() == 0:
-            print("[InitDB] Seeding default users for all 5 roles...")
-            default_users = [
-                {
-                    "full_name": "Avery Morgan",
-                    "employee_id": "EV-2048",
-                    "email": "avery@edgevault.io",
-                    "role": "Factory Operator",
-                    "department": "Plant Floor - Shift A",
-                    "status": "Active"
-                },
-                {
-                    "full_name": "Morgan Lee",
-                    "employee_id": "EV-1082",
-                    "email": "morgan.lee@edgevault.io",
-                    "role": "Maintenance Engineer",
-                    "department": "Plant 04 Engineering",
-                    "status": "Active"
-                },
-                {
-                    "full_name": "David Vance",
-                    "employee_id": "EV-3310",
-                    "email": "david.vance@edgevault.io",
-                    "role": "Production Supervisor",
-                    "department": "Operations Shift A",
-                    "status": "Active"
-                },
-                {
-                    "full_name": "Elena Rostova",
-                    "employee_id": "EV-4091",
-                    "email": "elena.rostova@edgevault.io",
-                    "role": "Plant Manager",
-                    "department": "Executive Plant Leadership",
-                    "status": "Active"
-                },
-                {
-                    "full_name": "Marcus Chen",
-                    "employee_id": "EV-9001",
-                    "email": "marcus.chen@edgevault.io",
-                    "role": "System Administrator",
-                    "department": "Edge Infrastructure & Telemetry",
-                    "status": "Active"
-                }
-            ]
-            hashed_pwd = get_password_hash("password123")
-            for u in default_users:
-                user_obj = User(
-                    full_name=u["full_name"],
-                    employee_id=u["employee_id"],
-                    email=u["email"],
-                    hashed_password=hashed_pwd,
-                    role=u["role"],
-                    department=u["department"],
-                    status=u["status"]
-                )
-                db.add(user_obj)
-            db.commit()
-            print(f"[InitDB] Successfully seeded {len(default_users)} users.")
+        # 2. No default accounts - real production application authentication
+        print("[InitDB] User accounts are provisioned via registration portal.")
 
         # 3. Import 20,000 pump records into dataset_records
         if db.query(DatasetRecord).count() == 0 and os.path.exists(settings.DATASET_PATH):
@@ -88,7 +57,7 @@ def init_database():
             df = pd.read_csv(settings.DATASET_PATH)
             df.drop_duplicates(inplace=True)
             df.fillna(df.mean(numeric_only=True), inplace=True)
-            
+
             records_to_insert = []
             for _, row in df.iterrows():
                 records_to_insert.append(
@@ -119,7 +88,7 @@ def init_database():
             if os.path.exists(seed_file):
                 with open(seed_file, "r") as f:
                     seed_data = json.load(f)
-                
+
                 # Insert Machines
                 for m in seed_data.get("machines", []):
                     m_obj = Machine(
@@ -174,7 +143,7 @@ def init_database():
                             "issue_detected": m.get("issue_detected"),
                             "recommendation": m.get("recommendation")
                         }
-                        hybrid_cache.put(m["id"], cache_val, priority=m["priority"])
+                        hybrid_cache.put(m["id"], cache_val, priority=m["priority"], persist_to_wal=False)
 
                 db.commit()
                 print(f"[InitDB] Seeded {db.query(Machine).count()} machines and telemetry records.")
@@ -213,6 +182,13 @@ def init_database():
 
                 db.commit()
                 print(f"[InitDB] Seeded {db.query(Alert).count()} alerts and {db.query(MaintenanceRecord).count()} maintenance tasks.")
+
+        # 5. Start E1/E2 Storage & WAL Engine (verifies snapshots, replays uncheckpointed WAL, warms RAM cache)
+        print("[InitDB] Starting E1/E2 Hybrid Storage & WAL Persistence Engine...")
+        hybrid_cache.start_engine()
+
+        # 6. Populate immutable machine registry atomically after DB + WAL recovery
+        refresh_machine_registry(db)
 
     finally:
         db.close()

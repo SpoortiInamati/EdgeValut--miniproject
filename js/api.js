@@ -57,10 +57,10 @@ const EdgeVaultAPI = (function () {
       return res;
     },
 
-    async register(full_name, employee_id, email, role, password) {
+    async register(full_name, employee_id, email, role, password, department = 'Operations') {
       const res = await request('/api/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ full_name, employee_id, email, role, password })
+        body: JSON.stringify({ full_name, employee_id, email, role, password, department })
       });
       if (res.access_token) setToken(res.access_token);
       return res;
@@ -138,6 +138,12 @@ const EdgeVaultAPI = (function () {
 
     async simulateWalRecovery() {
       return await request('/api/storage/cache/simulate-wal-recovery', { method: 'POST' });
+    },
+
+    async demonstrateStorageFlow(machineId = 'PMP-101') {
+      return await request(`/api/storage/demonstrate-flow?machine_id=${encodeURIComponent(machineId)}`, {
+        method: 'POST'
+      });
     },
 
     async getWalLogs() {

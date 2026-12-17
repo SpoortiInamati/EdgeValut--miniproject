@@ -1,4 +1,5 @@
 from typing import List, Optional
+from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -6,6 +7,8 @@ from backend.database import get_db
 from backend.models import User, AuditLog
 from backend.schemas import UserResponse, UserCreate, UserUpdate
 from backend.auth import get_password_hash, get_current_user
+from backend.routers.auth_routes import generate_next_employee_id
+from backend.supabase_service import supabase_service
 
 router = APIRouter(prefix="/api/users", tags=["User Management"])
 
@@ -28,13 +31,17 @@ def create_user(
     if existing_email:
         raise HTTPException(status_code=400, detail="User with this email already exists.")
 
-    existing_emp = db.query(User).filter(User.employee_id == user_in.employee_id).first()
-    if existing_emp:
-        raise HTTPException(status_code=400, detail="User with this Employee ID already exists.")
+    assigned_empid = user_in.employee_id
+    if not assigned_empid or assigned_empid.strip() == "" or assigned_empid in ("AUTO", "undefined", "null"):
+        assigned_empid = generate_next_employee_id(db)
+    else:
+        existing_emp = db.query(User).filter(User.employee_id == assigned_empid).first()
+        if existing_emp:
+            assigned_empid = generate_next_employee_id(db)
 
     new_user = User(
         full_name=user_in.full_name,
-        employee_id=user_in.employee_id,
+        employee_id=assigned_empid,
         email=user_in.email,
         hashed_password=get_password_hash(user_in.password),
         role=user_in.role,
@@ -46,12 +53,24 @@ def create_user(
     db.commit()
     db.refresh(new_user)
 
+    # Sync to Supabase project lpznjxutxinxyzuvdhlu
+    supabase_service.store_employee({
+        "id": new_user.id,
+        "full_name": new_user.full_name,
+        "employee_id": new_user.employee_id,
+        "email": new_user.email,
+        "role": new_user.role,
+        "department": new_user.department,
+        "status": new_user.status,
+        "created_at": datetime.utcnow().isoformat()
+    })
+
     audit = AuditLog(
         user_name=current_user.full_name if current_user else "System Admin",
         action="USER_CREATED",
         target_type="User",
         target_id=str(new_user.id),
-        details=f"Created user {new_user.full_name} ({new_user.employee_id}) with role {new_user.role}"
+        details=f"Created user {new_user.full_name} ({new_user.employee_id}) with role {new_user.role}. Synced to Supabase lpznjxutxinxyzuvdhlu."
     )
     db.add(audit)
     db.commit()
@@ -86,7 +105,14 @@ def update_user(
 
 
 @router.put("/{id}/status")
-def toggle_user_status(id: int, db: Session = Depends(get_db)):
+def toggle_user_status(
+    id: int,
+    current_user: Optional[User] = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    if current_user and current_user.role != "System Administrator":
+        raise HTTPException(status_code=403, detail="Only System Administrators can update user status.")
+
     user = db.query(User).filter(User.id == id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found.")

@@ -1,20 +1,48 @@
 import io
 import csv
+import json
 from datetime import datetime, timedelta
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, Response
 from sqlalchemy.orm import Session
-from sqlalchemy import desc
+from sqlalchemy import desc, text
+from sqlalchemy.exc import IntegrityError
 
-from backend.database import get_db
-from backend.models import Machine, MachineReading, MachinePrediction, Alert, AuditLog, User
+from backend.database import get_db, SessionLocal
+from backend.models import (
+    Machine, MachineReading, MachinePrediction, Alert,
+    ManualIssueReport, MaintenanceRecord, AuditLog, User
+)
 from backend.schemas import MachineCreate, MachineUpdate, MachineResponse, MachineDetailResponse, ReadingCreate, ReadingResponse
 from backend.auth import get_current_user, require_role
 from backend.ml_engine import ml_engine
-from backend.cache import hybrid_cache
+from backend.cache import (
+    hybrid_cache,
+    machine_registry,
+    _acquire_lock,
+    LockAcquireTimeoutError,
+    CacheCapacityError,
+)
+from backend.wal_persistence import kv_encode, now_ms
 
 router = APIRouter(prefix="/api/machines", tags=["Machine Management"])
+
+def _ensure_registry_seeded(db: Session):
+    """Populates immutable registry from SQLite if accessed before init_database() ran (e.g., isolated tests)."""
+    if len(machine_registry.snapshot()) == 0:
+        rows = db.query(Machine.id, Machine.name, Machine.type, Machine.line, Machine.active).all()
+        if rows:
+            machine_registry.replace_all({
+                r.id: {
+                    "id": r.id,
+                    "name": r.name,
+                    "type": r.type,
+                    "line": r.line,
+                    "active": int(r.active if r.active is not None else 1),
+                }
+                for r in rows
+            })
 
 @router.get("", response_model=List[MachineResponse])
 def get_machines(
@@ -22,9 +50,12 @@ def get_machines(
     type_filter: Optional[str] = Query(None, alias="type"),
     severity_filter: Optional[str] = Query(None, alias="severity"),
     search: Optional[str] = Query(None),
+    include_inactive: bool = Query(False),
     db: Session = Depends(get_db)
 ):
     query = db.query(Machine)
+    if not include_inactive:
+        query = query.filter(Machine.active == 1)
 
     if status_filter and status_filter != "All":
         query = query.filter(Machine.status == status_filter)
@@ -51,13 +82,8 @@ def get_machines(
             .first()
         )
 
-        # Check hybrid cache score & node stats
-        cache_node = None
-        for bucket in hybrid_cache.buckets:
-            for node in bucket:
-                if node.key == m.id:
-                    cache_node = node
-                    break
+        # Check hybrid cache score & node stats via O(1) HashMap lookup
+        cache_node = hybrid_cache.peek_node(m.id)
 
         cache_score = cache_node.calculate_hybrid_score() if cache_node else round(0.5 * m.priority + 0.3 * 10 + 0.2 * 8 + 0.1 * 10, 1)
         freq = cache_node.frequency if cache_node else 12
@@ -95,15 +121,7 @@ def create_machine(
     current_user: Optional[User] = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    # Check if ID already exists
-    existing = db.query(Machine).filter(Machine.id == machine_in.id).first()
-    if existing:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Machine with ID '{machine_in.id}' is already registered."
-        )
-
-    # 1. Execute live ML model prediction (Step 5 formula: H(x) = 0.6 R(x) + 0.4 A(x))
+    # 1. Execute ML prediction outside any storage/registry lock (Req 9)
     prediction = ml_engine.predict(
         temperature=machine_in.temperature,
         vibration=machine_in.vibration,
@@ -116,58 +134,102 @@ def create_machine(
     machine_status = prediction["predicted_status"]
     anomaly_score = prediction["hybrid_risk_score"]
     priority = prediction["priority"]
-
-    # 2. Persist Machine in SQLite
-    new_machine = Machine(
-        id=machine_in.id,
-        name=machine_in.name,
-        type=machine_in.type,
-        line=machine_in.line,
-        status=machine_status,
-        anomaly_score=anomaly_score,
-        priority=priority,
-        operational_hours=machine_in.operational_hours,
-        storage="Both",
-        issue_detected="Elevated readings detected." if machine_status != "Healthy" else "Nominal telemetry upon commissioning.",
-        recommendation=prediction["recommendation"]
+    issue_text = prediction.get("issue_detected") or (
+        "Elevated readings detected." if machine_status != "Healthy" else "Nominal telemetry upon commissioning."
     )
-    db.add(new_machine)
-    db.commit()
+    now_dt = datetime.utcnow()
+    rid = f"{machine_in.id}-{now_ms()}"
 
-    # 3. Store Initial Machine Reading
-    reading = MachineReading(
-        machine_id=new_machine.id,
-        temperature=machine_in.temperature,
-        vibration=machine_in.vibration,
-        pressure=machine_in.pressure,
-        flow_rate=machine_in.flow_rate,
-        rpm=machine_in.rpm,
-        operational_hours=machine_in.operational_hours,
-        timestamp=datetime.utcnow()
-    )
-    db.add(reading)
-    db.commit()
+    # 2. Serialize admin create with registry_lock (Order #1) and commit SQLite BEFORE atomic registry swap (Req 7)
+    try:
+        with _acquire_lock(machine_registry._lock, "registry_lock", machine_registry.lock_timeout_sec):
+            existing = db.query(Machine).filter(Machine.id == machine_in.id).first()
+            if existing:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Machine with ID '{machine_in.id}' is already registered."
+                )
 
-    # 4. Store Prediction History
-    pred_record = MachinePrediction(
-        machine_id=new_machine.id,
-        reading_id=reading.id,
-        rf_risk=prediction["rf_risk_probability"],
-        if_anomaly=prediction["if_anomaly_score"],
-        hybrid_risk=prediction["hybrid_risk_score"],
-        priority=prediction["priority"],
-        predicted_status=machine_status
-    )
-    db.add(pred_record)
-    db.commit()
+            new_m = Machine(
+                id=machine_in.id,
+                name=machine_in.name,
+                type=machine_in.type,
+                line=machine_in.line,
+                status=machine_status,
+                active=1,
+                anomaly_score=anomaly_score,
+                priority=priority,
+                operational_hours=machine_in.operational_hours,
+                storage="Both",
+                issue_detected=issue_text,
+                recommendation=prediction["recommendation"],
+                created_at=now_dt,
+                updated_at=now_dt,
+            )
+            db.add(new_m)
+            new_r = MachineReading(
+                machine_id=machine_in.id,
+                temperature=machine_in.temperature,
+                vibration=machine_in.vibration,
+                pressure=machine_in.pressure,
+                flow_rate=machine_in.flow_rate,
+                rpm=machine_in.rpm,
+                operational_hours=machine_in.operational_hours,
+                timestamp=now_dt,
+            )
+            db.add(new_r)
+            db.flush()
+            db.add(MachinePrediction(
+                machine_id=machine_in.id,
+                reading_id=new_r.id,
+                rf_risk=prediction["rf_risk_probability"],
+                if_anomaly=prediction["if_anomaly_score"],
+                hybrid_risk=anomaly_score,
+                priority=priority,
+                predicted_status=machine_status,
+                timestamp=now_dt,
+            ))
 
-    # 5. Insert into In-Memory Hybrid Cache (Algorithm 9: PUT with WAL)
+            if prediction.get("alert_required"):
+                alert_severity = prediction.get("alert_severity", "Critical")
+                db.add(Alert(
+                    id=f"ALT-{int(datetime.utcnow().timestamp()) % 8999 + 1000}",
+                    machine_id=machine_in.id,
+                    severity=alert_severity,
+                    source="AI Model (Random Forest + Isolation Forest)",
+                    description=f"[{machine_status}] {prediction.get('issue_detected', 'Sensor anomaly')} — {prediction['recommendation']}",
+                    timestamp="Just now",
+                    status="New",
+                    assigned_to="Unassigned",
+                ))
+
+            db.add(AuditLog(
+                user_name=current_user.full_name if current_user else "System",
+                action="MACHINE_REGISTERED",
+                target_type="Machine",
+                target_id=machine_in.id,
+                details=f"Registered machine {machine_in.id} ({machine_in.name}), Status: {machine_status}",
+            ))
+            db.commit()
+
+            # Atomic immutable dict swap only AFTER SQLite commit succeeds
+            machine_registry.upsert(machine_in.id, {
+                "id": machine_in.id,
+                "name": machine_in.name,
+                "type": machine_in.type,
+                "line": machine_in.line,
+                "active": 1,
+            })
+    except LockAcquireTimeoutError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+    # 3. Populate E1 RAM Cache + CRC32 WAL journal (with cache_lock Order #2)
     cache_data = {
-        "id": new_machine.id,
-        "name": new_machine.name,
-        "type": new_machine.type,
-        "line": new_machine.line,
-        "status": new_machine.status,
+        "id": machine_in.id,
+        "name": machine_in.name,
+        "type": machine_in.type,
+        "line": machine_in.line,
+        "status": machine_status,
         "temp": machine_in.temperature,
         "vibration": machine_in.vibration,
         "pressure": machine_in.pressure,
@@ -177,91 +239,183 @@ def create_machine(
         "anomaly_score": anomaly_score,
         "priority": priority,
         "storage": "Both",
-        "issue_detected": new_machine.issue_detected,
-        "recommendation": new_machine.recommendation
+        "issue_detected": issue_text,
+        "recommendation": prediction["recommendation"],
     }
-    cache_node = hybrid_cache.put(new_machine.id, cache_data, priority=priority)
-
-    # 6. If critical anomaly, create automated Alert
-    if anomaly_score >= 0.70:
-        alert_obj = Alert(
-            id=f"ALT-{int(datetime.utcnow().timestamp()) % 9000 + 1000}",
-            machine_id=new_machine.id,
-            severity="Critical",
-            source="AI Model",
-            description=f"Automated risk detection: {prediction['recommendation']}",
-            timestamp="Just now",
-            status="New",
-            assigned_to="Unassigned"
-        )
-        db.add(alert_obj)
-        db.commit()
-
-    # Audit log
-    audit = AuditLog(
-        user_name=current_user.full_name if current_user else "System",
-        action="MACHINE_REGISTERED",
-        target_type="Machine",
-        target_id=new_machine.id,
-        details=f"Registered machine {new_machine.id} ({new_machine.name}), Status: {machine_status}"
+    wal_payload = kv_encode(
+        {
+            "t": "M",
+            "rid": rid,
+            "id": machine_in.id,
+            "name": machine_in.name,
+            "type": machine_in.type,
+            "line": machine_in.line,
+            "status": machine_status,
+            "active": "1",
+            "anom": str(anomaly_score),
+            "prio": str(priority),
+            "hrs": str(machine_in.operational_hours),
+            "storage": "Both",
+            "issue": issue_text,
+            "rec": prediction["recommendation"],
+            "temp": str(machine_in.temperature),
+            "vib": str(machine_in.vibration),
+            "pres": str(machine_in.pressure),
+            "flow": str(machine_in.flow_rate),
+            "rpm": str(machine_in.rpm),
+            "rf": str(prediction["rf_risk_probability"]),
+            "if": str(prediction["if_anomaly_score"]),
+            "ts_str": now_dt.strftime("%Y-%m-%d %H:%M:%S.%f"),
+        }
     )
-    db.add(audit)
-    db.commit()
+    try:
+        cache_node = hybrid_cache.put(
+            machine_in.id,
+            cache_data,
+            priority=priority,
+            persist_payload=wal_payload,
+            record_id=rid,
+            sync_wait=True,
+            verify_active_registry=True,
+        )
+    except (LockAcquireTimeoutError, CacheCapacityError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
 
     return {
         **cache_data,
         "cache_score": cache_node.calculate_hybrid_score(),
         "frequency": cache_node.frequency,
         "recency_mins": 0,
-        "ttl_mins": 60
+        "ttl_mins": 60,
+    }
+
+
+def _build_machine_detail_response(id: str, cached_data: dict, source: str, latency_ms: float, readings) -> dict:
+    cached_data.setdefault("storage", "Both")
+    storage_telemetry = {
+        "storage_location": cached_data.get("storage", "Both"),
+        "retrieved_from": source,
+        "retrieval_latency_ms": latency_ms,
+        "hybrid_cache_score": cached_data.get("_hybrid_score", 18.5),
+        "eviction_priority": cached_data.get("_eviction_priority", 0.5),
+        "pstate": cached_data.get("_pstate", "PERSISTED"),
+        "hash_bucket": cached_data.get("_bucket", hybrid_cache._hash(id)),
+        "is_cached": source == "Hybrid Cache",
+        "wal_journal_status": f"Synced & Committed (LSN {hybrid_cache.wal.last_lsn()} / Ckpt {hybrid_cache.db_bridge.checkpoint_lsn()})",
+    }
+    anomaly_diagnosis = {
+        "hybrid_risk_score": cached_data.get("anomaly_score", 0.12),
+        "priority_scale_10": cached_data.get("priority", 1.2),
+        "condition_summary": cached_data.get("issue_detected", "Nominal telemetry."),
+        "actionable_recommendation": cached_data.get("recommendation", "Standard operation cycle."),
+    }
+    return {
+        "machine": cached_data,
+        "recent_readings": readings,
+        "storage_telemetry": storage_telemetry,
+        "anomaly_diagnosis": anomaly_diagnosis,
+    }
+
+
+def _sanitize_machine_dict(cached_data: dict) -> dict:
+    return {
+        "id": cached_data["id"],
+        "name": cached_data.get("name", cached_data["id"]),
+        "type": cached_data.get("type", "Centrifugal Pump"),
+        "line": cached_data.get("line", "Line A"),
+        "status": cached_data.get("status", "Healthy"),
+        "temp": cached_data.get("temp", 70.0),
+        "vibration": cached_data.get("vibration", 2.0),
+        "pressure": cached_data.get("pressure", 150.0),
+        "rpm": cached_data.get("rpm", 1500),
+        "flow_rate": cached_data.get("flow_rate", 10.0),
+        "hours": cached_data.get("hours", 1000.0),
+        "anomaly_score": cached_data.get("anomaly_score", 0.1),
+        "priority": cached_data.get("priority", 1.0),
+        "storage": cached_data.get("storage", "Both"),
+        "cache_score": cached_data.get("_hybrid_score", 0.0),
+        "frequency": cached_data.get("_frequency", 0),
+        "recency_mins": 0,
+        "ttl_mins": 60,
+        "issue_detected": cached_data.get("issue_detected"),
+        "recommendation": cached_data.get("recommendation"),
+    }
+
+
+def _serialize_reading_dict(r: dict) -> dict:
+    ts = r.get("timestamp")
+    ts_str = ts.isoformat() if isinstance(ts, datetime) else str(ts)
+    return {
+        "id": r.get("id", 0),
+        "machine_id": r.get("machine_id"),
+        "temperature": r.get("temperature"),
+        "vibration": r.get("vibration"),
+        "pressure": r.get("pressure"),
+        "flow_rate": r.get("flow_rate"),
+        "rpm": r.get("rpm"),
+        "operational_hours": r.get("operational_hours"),
+        "timestamp": ts_str,
     }
 
 
 @router.get("/{id}", response_model=MachineDetailResponse)
+async def get_machine_detail_route(id: str):
+    """Fast async warm-GET route (zero SQLAlchemy/Pydantic re-validation overhead on RAM cache hit)."""
+    try:
+        cached_data, source, latency_ms = hybrid_cache.get_warm(id)
+    except LockAcquireTimeoutError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+    if cached_data is not None and isinstance(cached_data.get("_recent_readings"), list):
+        readings_json = [
+            _serialize_reading_dict(r) if isinstance(r, dict) else r
+            for r in cached_data["_recent_readings"]
+        ]
+        body = _build_machine_detail_response(
+            id,
+            cached_data,
+            source,
+            latency_ms,
+            readings_json,
+        )
+        body["machine"] = _sanitize_machine_dict(cached_data)
+        return Response(content=json.dumps(body, default=str), media_type="application/json")
+
+    db = SessionLocal()
+    try:
+        return get_machine_detail(id, db=db)
+    finally:
+        db.close()
+
+
 def get_machine_detail(id: str, db: Session = Depends(get_db)):
     # Retrieve from Hybrid Cache first (Algorithm 8)
-    cached_data, source, latency_ms = hybrid_cache.get(id, db)
-    
+    try:
+        cached_data, source, latency_ms = hybrid_cache.get(id, db)
+    except LockAcquireTimeoutError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
     if not cached_data:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Machine with ID '{id}' was not found in storage."
         )
 
-    # Fetch last 15 historical readings for line charts
-    readings = (
-        db.query(MachineReading)
-        .filter(MachineReading.machine_id == id)
-        .order_by(desc(MachineReading.timestamp))
-        .limit(15)
-        .all()
-    )
-    readings.reverse()
+    # Use cached recent readings on warm cache hit to avoid unnecessary SQLite reads
+    cached_recent = cached_data.get("_recent_readings")
+    if isinstance(cached_recent, list):
+        readings = cached_recent
+    else:
+        readings = (
+            db.query(MachineReading)
+            .filter(MachineReading.machine_id == id)
+            .order_by(desc(MachineReading.timestamp))
+            .limit(15)
+            .all()
+        )
+        readings.reverse()
 
-    # Detailed storage telemetry
-    storage_telemetry = {
-        "storage_location": cached_data.get("storage", "Both"),
-        "retrieved_from": source,
-        "retrieval_latency_ms": latency_ms,
-        "hybrid_cache_score": cached_data.get("_hybrid_score", 18.5),
-        "is_cached": source == "Hybrid Cache",
-        "wal_journal_status": "Synced & Committed"
-    }
-
-    # Diagnosis
-    anomaly_diagnosis = {
-        "hybrid_risk_score": cached_data.get("anomaly_score", 0.12),
-        "priority_scale_10": cached_data.get("priority", 1.2),
-        "condition_summary": cached_data.get("issue_detected", "Nominal telemetry."),
-        "actionable_recommendation": cached_data.get("recommendation", "Standard operation cycle.")
-    }
-
-    return {
-        "machine": cached_data,
-        "recent_readings": readings,
-        "storage_telemetry": storage_telemetry,
-        "anomaly_diagnosis": anomaly_diagnosis
-    }
+    return _build_machine_detail_response(id, cached_data, source, latency_ms, readings)
 
 
 @router.post("/{id}/readings", response_model=ReadingResponse)
@@ -270,86 +424,207 @@ def add_sensor_reading(
     reading_in: ReadingCreate,
     db: Session = Depends(get_db)
 ):
-    machine = db.query(Machine).filter(Machine.id == id).first()
-    if not machine:
+    # 1. Pre-lock & pre-WAL rejection using immutable machine registry (Req 7)
+    _ensure_registry_seeded(db)
+    reg_entry = machine_registry.get(id)
+    if reg_entry is None:
         raise HTTPException(status_code=404, detail=f"Machine '{id}' not found.")
+    if int(reg_entry.get("active", 0)) != 1:
+        raise HTTPException(status_code=404, detail=f"Machine '{id}' is deleted or inactive.")
 
-    # 1. Store Reading (DOES NOT OVERWRITE HISTORICAL READINGS!)
-    new_reading = MachineReading(
-        machine_id=id,
-        temperature=reading_in.temperature,
-        vibration=reading_in.vibration,
-        pressure=reading_in.pressure,
-        flow_rate=reading_in.flow_rate,
-        rpm=reading_in.rpm,
-        operational_hours=reading_in.operational_hours,
-        timestamp=datetime.utcnow()
-    )
-    db.add(new_reading)
-    db.commit()
-    db.refresh(new_reading)
-
-    # 2. Run real-time ML prediction: H(x) = 0.6 R(x) + 0.4 A(x)
+    # 2. Validate reading & run ML inference completely off cache_lock and wal.lock (Req 9)
     prediction = ml_engine.predict(
         temperature=reading_in.temperature,
         vibration=reading_in.vibration,
         pressure=reading_in.pressure,
         flow_rate=reading_in.flow_rate,
         rpm=reading_in.rpm,
-        operational_hours=reading_in.operational_hours
+        operational_hours=reading_in.operational_hours,
     )
 
-    machine.anomaly_score = prediction["hybrid_risk_score"]
-    machine.priority = prediction["priority"]
-    machine.status = prediction["predicted_status"]
-    machine.recommendation = prediction["recommendation"]
-    machine.operational_hours = reading_in.operational_hours
-    db.commit()
+    now_dt = datetime.utcnow()
+    pred_status = prediction["predicted_status"]
 
-    # 3. Update in Hybrid Cache
+    # Invalid / missing / NaN / out-of-range reading -> "unscored", no alert, no model call, no WAL write
+    if pred_status == "unscored":
+        import math
+        def _clean_opt(val):
+            if val is None:
+                return None
+            try:
+                f = float(val)
+                return None if (math.isnan(f) or math.isinf(f)) else f
+            except (TypeError, ValueError):
+                return None
+
+        return {
+            "id": 0,
+            "machine_id": id,
+            "temperature": _clean_opt(reading_in.temperature),
+            "vibration": _clean_opt(reading_in.vibration),
+            "pressure": _clean_opt(reading_in.pressure),
+            "flow_rate": _clean_opt(reading_in.flow_rate),
+            "rpm": _clean_opt(reading_in.rpm),
+            "operational_hours": _clean_opt(reading_in.operational_hours),
+            "timestamp": now_dt,
+            "machine_status": "unscored",
+            "hybrid_risk_score": 0.0,
+            "priority": 0.0,
+            "rf_risk_probability": 0.0,
+            "if_anomaly_score": 0.0,
+            "recommendation": prediction["recommendation"],
+            "issue_detected": prediction["issue_detected"],
+            "alert_created": False,
+            "alert_id": None,
+            "alert_required": False,
+            "alert_severity": None,
+            "predicted_status": "unscored",
+            "fallback_used": False,
+            "fallback_reason": None,
+        }
+
+    rid = f"{id}-{now_ms()}"
+    hybrid_risk = prediction["hybrid_risk_score"]
+    priority = prediction["priority"]
+
+    # 3. RAM-FIRST Write + Re-check active registry under cache_lock before WAL enqueue (Req 5 & 7)
+    existing_node = hybrid_cache.peek_node(id)
+    prev_recent = list(existing_node.value.get("_recent_readings", [])) if (existing_node and isinstance(existing_node.value.get("_recent_readings"), list)) else []
+    new_reading_dict = {
+        "id": 0,
+        "machine_id": id,
+        "temperature": reading_in.temperature,
+        "vibration": reading_in.vibration,
+        "pressure": reading_in.pressure,
+        "flow_rate": reading_in.flow_rate,
+        "rpm": reading_in.rpm,
+        "operational_hours": reading_in.operational_hours,
+        "timestamp": now_dt,
+    }
+    prev_recent.append(new_reading_dict)
     cache_entry = {
-        "id": machine.id,
-        "name": machine.name,
-        "type": machine.type,
-        "line": machine.line,
-        "status": machine.status,
+        "id": id,
+        "name": reg_entry.get("name", id),
+        "type": reg_entry.get("type", "Centrifugal Pump"),
+        "line": reg_entry.get("line", "Line A"),
+        "status": pred_status,
         "temp": reading_in.temperature,
         "vibration": reading_in.vibration,
         "pressure": reading_in.pressure,
         "rpm": reading_in.rpm,
         "flow_rate": reading_in.flow_rate,
         "hours": reading_in.operational_hours,
-        "anomaly_score": machine.anomaly_score,
-        "priority": machine.priority,
-        "storage": machine.storage,
-        "issue_detected": machine.issue_detected,
-        "recommendation": machine.recommendation
+        "anomaly_score": hybrid_risk,
+        "priority": priority,
+        "storage": "Both",
+        "issue_detected": prediction["issue_detected"],
+        "recommendation": prediction["recommendation"],
+        "_recent_readings": prev_recent[-15:],
     }
-    hybrid_cache.put(machine.id, cache_entry, priority=machine.priority)
-
-    # 4. Trigger alert if critical anomaly
-    if machine.anomaly_score >= 0.70 and machine.status == "Abnormal":
-        # Check if an unresolved alert already exists
-        existing_alert = (
-            db.query(Alert)
-            .filter(Alert.machine_id == machine.id, Alert.status != "Resolved")
-            .first()
+    wal_payload = kv_encode(
+        {
+            "t": "R",
+            "rid": rid,
+            "mid": id,
+            "temp": str(reading_in.temperature),
+            "vib": str(reading_in.vibration),
+            "pres": str(reading_in.pressure),
+            "flow": str(reading_in.flow_rate),
+            "rpm": str(reading_in.rpm),
+            "hrs": str(reading_in.operational_hours),
+            "status": pred_status,
+            "anom": str(hybrid_risk),
+            "prio": str(priority),
+            "issue": prediction["issue_detected"],
+            "rec": prediction["recommendation"],
+            "rf": str(prediction["rf_risk_probability"]),
+            "if": str(prediction["if_anomaly_score"]),
+            "ts_str": now_dt.strftime("%Y-%m-%d %H:%M:%S.%f"),
+        }
+    )
+    try:
+        hybrid_cache.put(
+            id,
+            cache_entry,
+            priority=priority,
+            persist_payload=wal_payload,
+            record_id=rid,
+            sync_wait=True,
+            verify_active_registry=True,
         )
-        if not existing_alert:
-            new_alert = Alert(
-                id=f"ALT-{int(datetime.utcnow().timestamp()) % 9000 + 1000}",
-                machine_id=machine.id,
-                severity="Critical",
-                source="AI Model",
-                description=f"Vibration or thermal threshold exceeded: {prediction['recommendation']}",
-                timestamp="Just now",
-                status="New",
-                assigned_to="Unassigned"
-            )
-            db.add(new_alert)
-            db.commit()
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"Machine '{id}' was deleted or deactivated concurrently.")
+    except (LockAcquireTimeoutError, CacheCapacityError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
 
-    return new_reading
+    db.expire_all()
+
+    latest_reading = (
+        db.query(MachineReading)
+        .filter(MachineReading.machine_id == id)
+        .order_by(desc(MachineReading.id))
+        .first()
+    )
+
+    # 4. Trigger automated alert if ML or rule fallback requires alert
+    alert_created = False
+    alert_id = None
+    if prediction.get("alert_required"):
+        machine_row = db.query(Machine).filter(Machine.id == id, Machine.active == 1).first()
+        if machine_row:
+            existing_alert = (
+                db.query(Alert)
+                .filter(Alert.machine_id == id, Alert.status != "Resolved")
+                .first()
+            )
+            if not existing_alert:
+                alert_id = f"ALT-{int(datetime.utcnow().timestamp()) % 8999 + 1000}"
+                new_alert = Alert(
+                    id=alert_id,
+                    machine_id=id,
+                    severity=prediction.get("alert_severity", "Warning"),
+                    source="Rule Threshold Fallback" if prediction.get("fallback_used") else "AI Model (Random Forest + Isolation Forest)",
+                    description=f"[{pred_status}] {prediction.get('issue_detected', 'Sensor deviation')} — {prediction['recommendation']}",
+                    timestamp="Just now",
+                    status="New",
+                    assigned_to="Unassigned",
+                )
+                db.add(new_alert)
+                db.commit()
+                alert_created = True
+            else:
+                alert_id = existing_alert.id
+                if prediction.get("alert_severity") == "Critical" and existing_alert.severity != "Critical":
+                    existing_alert.severity = "Critical"
+                    existing_alert.description = f"[{pred_status}] {prediction.get('issue_detected')} — {prediction['recommendation']}"
+                    db.commit()
+                    alert_created = True
+
+    return {
+        "id": latest_reading.id if latest_reading else 0,
+        "machine_id": id,
+        "temperature": reading_in.temperature,
+        "vibration": reading_in.vibration,
+        "pressure": reading_in.pressure,
+        "flow_rate": reading_in.flow_rate,
+        "rpm": reading_in.rpm,
+        "operational_hours": reading_in.operational_hours,
+        "timestamp": latest_reading.timestamp if latest_reading else now_dt,
+        "machine_status": pred_status,
+        "hybrid_risk_score": hybrid_risk,
+        "priority": priority,
+        "rf_risk_probability": prediction["rf_risk_probability"],
+        "if_anomaly_score": prediction["if_anomaly_score"],
+        "recommendation": prediction["recommendation"],
+        "issue_detected": prediction["issue_detected"],
+        "alert_created": alert_created,
+        "alert_id": alert_id,
+        "alert_required": prediction.get("alert_required", False),
+        "alert_severity": prediction.get("alert_severity"),
+        "predicted_status": pred_status,
+        "fallback_used": prediction.get("fallback_used", False),
+        "fallback_reason": prediction.get("fallback_reason"),
+    }
 
 
 @router.get("/{id}/history")
@@ -398,17 +673,64 @@ def export_machines_csv(db: Session = Depends(get_db)):
 @router.delete("/{id}")
 def delete_machine(
     id: str,
+    hard: bool = Query(False, description="Soft delete (active=0) by default; hard=true deletes child rows first in one transaction."),
     current_user: Optional[User] = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     if current_user and current_user.role != "System Administrator":
         raise HTTPException(status_code=403, detail="Only System Administrators can decommission machines.")
 
-    m = db.query(Machine).filter(Machine.id == id).first()
-    if not m:
-        raise HTTPException(status_code=404, detail="Machine not found.")
+    try:
+        with _acquire_lock(machine_registry._lock, "registry_lock", machine_registry.lock_timeout_sec):
+            m = db.query(Machine).filter(Machine.id == id).first()
+            if not m:
+                raise HTTPException(status_code=404, detail="Machine not found.")
 
-    hybrid_cache.invalidate(id)
-    db.delete(m)
-    db.commit()
-    return {"message": f"Machine {id} successfully decommissioned from persistent storage."}
+            db.execute(text("PRAGMA foreign_keys=ON;"))
+            try:
+                if hard:
+                    # Hard delete: child rows first in explicit order inside one transaction
+                    db.query(Alert).filter(Alert.machine_id == id).delete(synchronize_session=False)
+                    db.query(ManualIssueReport).filter(ManualIssueReport.machine_id == id).delete(synchronize_session=False)
+                    db.query(MaintenanceRecord).filter(MaintenanceRecord.machine_id == id).delete(synchronize_session=False)
+                    db.query(MachinePrediction).filter(MachinePrediction.machine_id == id).delete(synchronize_session=False)
+                    db.query(MachineReading).filter(MachineReading.machine_id == id).delete(synchronize_session=False)
+                    db.delete(m)
+                    action_name = "MACHINE_HARD_DELETED"
+                else:
+                    # Preferred soft delete (active=0)
+                    m.active = 0
+                    m.status = "Offline"
+                    m.updated_at = datetime.utcnow()
+                    action_name = "MACHINE_SOFT_DELETED"
+
+                db.add(AuditLog(
+                    user_name=current_user.full_name if current_user else "System",
+                    action=action_name,
+                    target_type="Machine",
+                    target_id=id,
+                    details=f"Decommissioned machine {id} ({'hard' if hard else 'soft'})",
+                ))
+                db.commit()
+            except IntegrityError as exc:
+                db.rollback()
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"Foreign key violation during machine delete; transaction rolled back: {exc}"
+                )
+
+            # Atomic immutable registry update after SQLite commit
+            if hard:
+                machine_registry.remove(id)
+            else:
+                machine_registry.deactivate(id)
+    except LockAcquireTimeoutError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+    # Write DEL WAL record and remove cache entry
+    hybrid_cache.delete_with_wal(id, hard=hard, sync_wait=True)
+    return {
+        "message": f"Machine {id} successfully decommissioned ({'hard delete' if hard else 'soft delete active=0'}).",
+        "mode": "hard" if hard else "soft",
+        "id": id,
+    }

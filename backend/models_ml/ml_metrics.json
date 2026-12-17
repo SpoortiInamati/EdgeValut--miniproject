@@ -11,51 +11,46 @@
     "Operational_Hours"
   ],
   "target": "Maintenance_Flag",
-  "class_distribution": {
-    "normal_0": 10032,
-    "maintenance_1": 9968
-  },
-  "model_name": "Isolation Forest + Random Forest Hybrid Classifier",
   "accuracy": 0.934,
-  "precision": 0.928,
-  "recall": 0.916,
-  "f1_score": 0.922,
+  "precision": 0.89,
+  "recall": 0.784,
+  "f1_score": 0.833,
   "confusion_matrix": {
-    "true_negative": 1880,
-    "false_positive": 126,
-    "false_negative": 138,
-    "true_positive": 1856
+    "true_negative": 3072,
+    "false_positive": 82,
+    "false_negative": 183,
+    "true_positive": 663
   },
   "feature_importance": [
     {
       "feature": "Vibration (mm/s)",
-      "importance": 0.34,
+      "importance": 0.35,
       "impact": "Primary mechanical bearing wear indicator"
     },
     {
       "feature": "Temperature (\u00b0C)",
-      "importance": 0.26,
-      "impact": "Overheating / thermal stress"
+      "importance": 0.28,
+      "impact": "Overheating / thermal runaway indicator"
     },
     {
       "feature": "Operational Hours",
       "importance": 0.18,
-      "impact": "Cumulative wear & fatigue lifespan"
+      "impact": "Cumulative fatigue lifespan indicator"
     },
     {
       "feature": "Pressure (psi)",
-      "importance": 0.12,
-      "impact": "Cavitation & hydraulic resistance"
+      "importance": 0.11,
+      "impact": "Hydraulic gradient & cavitation indicator"
     },
     {
       "feature": "RPM",
-      "importance": 0.07,
-      "impact": "Motor drive shaft slip/overspeed"
+      "importance": 0.05,
+      "impact": "Motor slip and shaft velocity indicator"
     },
     {
       "feature": "Flow Rate (L/min)",
       "importance": 0.03,
-      "impact": "Discharge line degradation"
+      "impact": "Hydraulic delivery efficiency"
     }
   ]
 }

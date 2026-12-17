@@ -28,6 +28,7 @@ class Machine(Base):
     type = Column(String(50), nullable=False)
     line = Column(String(50), nullable=False)
     status = Column(String(30), default="Healthy")
+    active = Column(Integer, default=1, nullable=False, index=True)
     anomaly_score = Column(Float, default=0.10)
     priority = Column(Float, default=1.0)
     operational_hours = Column(Float, default=1000.0)
@@ -173,3 +174,33 @@ class DatasetRecord(Base):
     rpm = Column(Float, nullable=False)
     operational_hours = Column(Float, nullable=False)
     maintenance_flag = Column(Integer, nullable=False, index=True)
+
+
+class WalLogEntry(Base):
+    """Persistent WAL audit log stored in SQLite (E2 Durability)"""
+    __tablename__ = "wal_log"
+
+    lsn = Column(Integer, primary_key=True, index=True)
+    crc32 = Column(String(16), nullable=False)
+    entry_type = Column(String(32), nullable=False)
+    record_id = Column(String(100), nullable=False, index=True)
+    payload = Column(Text, nullable=False)
+    applied_ts = Column(Integer, nullable=False)
+
+
+class SystemMeta(Base):
+    """Stores checkpoint_lsn, checkpoint_ts and engine metadata in SQLite"""
+    __tablename__ = "meta"
+
+    key = Column(String(64), primary_key=True)
+    value = Column(Text, nullable=False)
+
+
+class SystemEvent(Base):
+    """Persisted engine lifecycle & persistence event log"""
+    __tablename__ = "system_events"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    ts = Column(Integer, nullable=False, index=True)
+    type = Column(String(64), nullable=False)
+    detail = Column(Text, nullable=True)

@@ -4,14 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EdgeVault — Industrial Machine Monitoring & Predictive Maintenance</title>
-  
+
   <!-- Google Fonts: Inter & Poppins -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
-  
+
   <!-- EdgeVault Pastel Design System -->
-  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/app.css?v=2.5.0">
 
   <!-- Lucide Icons & Chart.js -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -43,7 +43,7 @@
           </div>
           <h1 class="auth-hero-title">Bring your maintenance intelligence together.</h1>
           <p class="auth-hero-desc">A focused operating layer for every signal, task, and machine decision across your plant.</p>
-          
+
           <div class="auth-feature-pill">
             <div class="auth-feature-icon">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -67,56 +67,68 @@
         <div class="auth-card">
           <!-- Tab Selector -->
           <div class="auth-tabs">
-            <button id="tab-login" class="auth-tab-btn active" onclick="EdgeVaultApp.switchAuthTab('login')">Sign In</button>
-            <button id="tab-register" class="auth-tab-btn" onclick="EdgeVaultApp.switchAuthTab('register')">Create Account</button>
+            <button type="button" id="tab-login" class="auth-tab-btn active" onclick="EdgeVaultApp.switchAuthTab('login')">Sign In</button>
+            <button type="button" id="tab-register" class="auth-tab-btn" onclick="EdgeVaultApp.switchAuthTab('register')">Create Account</button>
           </div>
 
           <!-- Register Form -->
           <div id="form-register-container" style="display: none;">
-            <div class="auth-subtitle">Create your account</div>
-            <h2 class="auth-heading">Join your plant workspace</h2>
+            <div class="auth-subtitle">Create your plant account</div>
+            <h2 class="auth-heading" style="margin-bottom: 20px;">Join EdgeVault</h2>
+
+            <div id="register-error-alert" class="auth-alert error" style="display: none;"></div>
 
             <form id="register-form" onsubmit="EdgeVaultApp.handleRegister(event)">
               <div class="form-grid-2">
                 <div class="form-group">
-                  <label for="reg-fullname">Full name</label>
-                  <input type="text" id="reg-fullname" class="form-input" placeholder="Avery Morgan" required value="Avery Morgan">
+                  <label for="reg-fullname">Full Name</label>
+                  <input type="text" id="reg-fullname" class="form-input" placeholder="e.g. Jane Doe" required autocomplete="name">
                 </div>
                 <div class="form-group">
-                  <label for="reg-empid">Employee ID</label>
-                  <input type="text" id="reg-empid" class="form-input" placeholder="EV-2048" required value="EV-2048">
+                  <label>Employee ID <span style="font-size: 11px; color: var(--primary-blue-dark); font-weight: 600;">(Auto-assigned)</span></label>
+                  <input type="text" class="form-input" value="Auto-assigned (e.g. EV-1001)" disabled style="opacity: 0.8; cursor: not-allowed; background: #F3F4F6;">
                 </div>
               </div>
 
               <div class="form-grid-2">
                 <div class="form-group">
-                  <label for="reg-email">Work email</label>
-                  <input type="email" id="reg-email" class="form-input" placeholder="avery@edgevault.io" required value="avery@edgevault.io">
+                  <label for="reg-email">Work Email</label>
+                  <input type="email" id="reg-email" class="form-input" placeholder="e.g. jane.doe@company.com" required autocomplete="email">
                 </div>
                 <div class="form-group">
-                  <label for="reg-role">Role</label>
-                  <select id="reg-role" class="form-select" required>
-                    <option value="Factory Operator">Factory Operator</option>
-                    <option value="Maintenance Engineer">Maintenance Engineer</option>
-                    <option value="Production Supervisor">Production Supervisor</option>
-                    <option value="Plant Manager">Plant Manager</option>
-                    <option value="System Administrator">System Administrator</option>
-                  </select>
+                  <label for="reg-dept">Plant Department</label>
+                  <input type="text" id="reg-dept" class="form-input" placeholder="e.g. Shift A • Operations" value="Operations">
                 </div>
               </div>
 
               <div class="form-group">
+                <label for="reg-role">Role</label>
+                <select id="reg-role" class="form-select" required>
+                  <option value="Factory Operator">Factory Operator (Floor shift)</option>
+                  <option value="Maintenance Engineer">Maintenance Engineer (Technical triage)</option>
+                  <option value="Production Supervisor">Production Supervisor (Line readiness)</option>
+                  <option value="Plant Manager">Plant Manager (Executive performance)</option>
+                  <option value="System Administrator">System Administrator (Plant IT & Infrastructure)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
                 <label for="reg-password">Password</label>
-                <input type="password" id="reg-password" class="form-input" placeholder="Create a secure password" required value="demo-pass-123">
+                <div class="password-input-wrapper">
+                  <input type="password" id="reg-password" class="form-input" placeholder="Create a password (min. 6 characters)" minlength="6" required autocomplete="new-password">
+                  <button type="button" class="password-toggle-btn" onclick="EdgeVaultApp.togglePasswordVisibility('reg-password', this)" title="Show/hide password">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                  </button>
+                </div>
               </div>
 
               <label class="checkbox-label">
-                <input type="checkbox" id="reg-terms" checked required>
-                <span>I agree to the workspace access and data handling policy.</span>
+                <input type="checkbox" id="reg-terms" checked>
+                <span>I agree to workspace access and telemetry data handling policies.</span>
               </label>
 
-              <button type="submit" class="btn-primary-pastel">
-                <span>Create EdgeVault account</span>
+              <button type="submit" id="btn-reg-submit" class="btn-primary-pastel">
+                <span>Create Account</span>
               </button>
             </form>
 
@@ -130,30 +142,33 @@
             <div class="auth-subtitle">Welcome back</div>
             <h2 class="auth-heading">Sign in to EdgeVault</h2>
 
+            <div id="login-error-alert" class="auth-alert error" style="display: none;"></div>
+
             <form id="login-form" onsubmit="EdgeVaultApp.handleLogin(event)">
               <div class="form-group">
-                <label for="login-email">Work email or Employee ID</label>
-                <input type="text" id="login-email" class="form-input" placeholder="avery@edgevault.io" required value="avery@edgevault.io">
+                <label for="login-email">Work Email or Employee ID</label>
+                <input type="text" id="login-email" class="form-input" placeholder="Enter your work email or employee ID" required autocomplete="username">
               </div>
 
               <div class="form-group">
                 <label for="login-password">Password</label>
-                <input type="password" id="login-password" class="form-input" placeholder="••••••••••••" required value="password123">
+                <div class="password-input-wrapper">
+                  <input type="password" id="login-password" class="form-input" placeholder="Enter your password" required autocomplete="current-password">
+                  <button type="button" class="password-toggle-btn" onclick="EdgeVaultApp.togglePasswordVisibility('login-password', this)" title="Show/hide password">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                  </button>
+                </div>
               </div>
 
-              <div class="form-group">
-                <label for="login-role">Select Role Session</label>
-                <select id="login-role" class="form-select">
-                  <option value="Factory Operator">Factory Operator (Floor shift)</option>
-                  <option value="Maintenance Engineer">Maintenance Engineer (Technical triage)</option>
-                  <option value="Production Supervisor">Production Supervisor (Line readiness)</option>
-                  <option value="Plant Manager">Plant Manager (Executive performance)</option>
-                  <option value="System Administrator">System Administrator (Storage & WAL)</option>
-                </select>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <label class="checkbox-label" style="margin-bottom: 0;">
+                  <input type="checkbox" id="login-remember" checked>
+                  <span>Remember session on this device</span>
+                </label>
               </div>
 
-              <button type="submit" class="btn-primary-pastel">
-                <span>Sign in to plant floor</span>
+              <button type="submit" id="btn-login-submit" class="btn-primary-pastel">
+                <span>Sign In</span>
               </button>
             </form>
 
@@ -162,8 +177,8 @@
             </div>
           </div>
 
-          
-        
+
+
         </div>
       </div>
     </div>
@@ -211,7 +226,7 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
             <span class="nav-text">Maintenance</span>
           </div>
-          <div class="nav-item" data-page="users" onclick="EdgeVaultApp.navigate('users')">
+          <div id="nav-users" class="nav-item" data-page="users" onclick="EdgeVaultApp.navigate('users')" style="display: none;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
             <span class="nav-text">User Management</span>
           </div>
@@ -252,19 +267,22 @@
           </div>
 
           <div class="topbar-right">
-            <!-- Role Switcher Dropdown (Allows switching to test all 5 Dashboards) -->
-            <div class="role-switcher-pill" onclick="EdgeVaultApp.openRoleModal()" title="Switch Active Role Dashboard">
+            <!-- Authenticated User Role Badge (Static, no switching) -->
+            <div class="role-switcher-pill" style="cursor: default;" title="Your Verified Account Role">
               <span style="font-size: 11px; color: var(--text-muted); font-weight: 500;">Role:</span>
               <span id="current-role-badge">Factory Operator</span>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <polyline points="6 9 12 15 18 9"></polyline>
-              </svg>
             </div>
 
             <!-- Live Telemetry Stream Simulation Toggle -->
             <button id="sim-btn" class="sim-toggle-pill active" onclick="EdgeVaultApp.toggleTelemetrySim()" title="Toggle live telemetry sensor simulation">
               <span class="pulse-dot"></span>
               <span id="sim-text">Live stream (3s)</span>
+            </button>
+
+            <!-- In-Memory KV Cache Console Pill -->
+            <button class="sim-toggle-pill" style="background: #FDF2F8; border-color: #FBCFE8; color: #BE185D; cursor: pointer;" onclick="EdgeVaultApp.openKVConsoleModal()" title="Open In-Memory Key-Value Cache Console">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+              <span>KV Cache Console</span>
             </button>
 
             <!-- Notification Bell -->
@@ -302,8 +320,8 @@
   </div>
 
   <!-- Data and Application Code -->
-  <script src="js/api.js"></script>
-  <script src="js/data.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/api.js?v=2.8.0"></script>
+  <script src="js/data.js?v=2.8.0"></script>
+  <script src="js/app.js?v=2.8.0"></script>
 </body>
 </html>
