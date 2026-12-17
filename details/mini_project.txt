@@ -1,201 +1,0 @@
-
- Algorithm 1: Dataset Loading & Preprocessing
-
-Purpose
-
-Load industrial pump dataset and clean data.
-
- Algorithm
-
-text
-START
-
-Read CSV file
-
-Remove duplicate records
-
-Handle missing values
-    IF value missing
-       Replace with mean/median
-
-Normalize numeric columns
-
-Store cleaned dataset
-
-END
-```\### Python Logic```pythondf = pd.read\_csv("pump\_data.csv")df.drop\_duplicates(inplace=True)df.fillna(df.mean(numeric\_only=True), inplace=True)```
-
----
-
-# Algorithm 2: Feature Extraction
-
-### Purpose
-
-Select useful features for anomaly detection.
-
-### Algorithm
-
-```textSTARTFor each recordExtract:&#x20;   Temperature&#x20;   Pressure&#x20;   Vibration&#x20;   Flow Rate&#x20;   RPM&#x20;   Operating HoursScale valuesCreate feature vectorEND```
-
-### Pseudocode
-
-```textfeatures =\[&#x20;temperature,&#x20;pressure,&#x20;vibration,&#x20;flow\_rate,&#x20;rpm,&#x20;operating\_hours]```
-
----
-
-# Algorithm 3: Anomaly Detection
-
-### Purpose
-
-Find abnormal pumps.
-
-### Algorithm
-
-```textSTARTTrain Isolation ForestFor each pumpCompute anomaly scoreIF score > threshold&#x20;     Mark as abnormalELSE&#x20;     Mark as normalEND```
-
-### Pseudocode
-
-```textFOR each pumpscore = model.predict(features)IF score > threshold&#x20;     anomaly = TRUEELSE&#x20;     anomaly = FALSE
-# Algorithm 4: Priority Generation
-
-### Purpose
-
-Convert anomaly score into cache priority.
-
-### Formula
-
-```textPriority = AnomalyScore × 10```
-
-### Algorithm
-
-```textSTARTRead anomaly scorepriority = score \* 10Store priorityEND```
-
-### Example
-
-```textPump1 Score = 0.95Priority = 9.5```
-
-Higher risk pump = higher priority.
-
----
-
-# Algorithm 5: HashMap Storage
-
-### Purpose
-
-Store pumps in memory.
-
-### Algorithm
-
-```textSTARTReceive pump\_idindex = hash(pump\_id) % table\_sizeStore entry in bucketIF collision occurs&#x20;    Apply chainingEND```
-
-### Pseudocode
-
-```textindex = hash(key) % SIZEbucket\[index].append(data)```
-
-### Example
-
-```textpump\_id=101index = hash(101)%100index = 91```
-
----
-
-# Algorithm 6: Hybrid Cache Score Calculation
-
-This is the most important algorithm in your project.
-
-### Formula from Diagram
-
-```textScore =0.5 × Priority\+0.3 × Frequency\+0.2 × Recency\+0.1 × TTL```
-
-### Algorithm
-
-```textSTARTRead:&#x20;   Priority&#x20;   Frequency&#x20;   Recency&#x20;   TTLscore =0.5\*P +0.3\*F +0.2\*R +0.1\*TStore scoreEND```
-
-### Example
-
-```textPriority = 9Frequency = 50Recency = 8TTL = 9Score= 0.5(9)\+ 0.3(50)\+ 0.2(8)\+ 0.1(9)= 22```
-
----
-
-# Algorithm 7: Cache Eviction
-
-### Purpose
-
-Remove least useful pump when cache is full.
-
-### Algorithm
-
-```textSTARTCache full ?YESFind minimum scoreRemove that entryInsert new pumpNOInsert directlyEND```
-
-### Pseudocode
-
-```textlowest = min(cache.score)delete(lowest)insert(new\_entry)```
-
-From your example:
-
-```textP2 Score = 3.1Lowest ScoreEvict P2```
-
----
-
-# Algorithm 8: GET Request Processing
-
-### Purpose
-
-Retrieve pump information.
-
-### Algorithm
-
-```textSTARTClient sends GETCompute hashSearch bucketFound ?YESUpdate:&#x20;    Frequency++&#x20;    LastAccessReturn dataNOLoad from SQLiteInsert into cacheReturn dataEND```
-
-### Pseudocode
-
-```textGET(key)IF key in cache&#x20;     frequency += 1&#x20;     return cache\[key]ELSE&#x20;     data = sqlite.fetch(key)&#x20;     cache.put(key)&#x20;     return data```
-
-Average retrieval:
-
-```textO(1)
-# Algorithm 9: PUT Request Processing
-
-### Purpose
-
-Insert or update pump data.
-
-### Algorithm
-
-```textSTARTReceive PUT requestWrite to WALfsync()Update SQLiteUpdate CacheRecalculate ScoreReturn SUCCESSEND```
-
-### Pseudocode
-
-```textPUT(key,value)WAL.write()fsync()sqlite.update()cache.put()```
-
----
-
-# Algorithm 10: Crash Recovery (WAL)
-
-### Purpose
-
-Recover after server failure.
-
-### Algorithm
-
-```textSTARTServer restartRead WAL fileFOR each recordReplay operationRebuild HashMapRestore cacheStart serverEND```
-
-### Pseudocode
-
-```textopen(wal.log)FOR record in wal&#x20;     execute(record)restore\_cache()start\_server()```
-
----
-
-# Complete Project Workflow Algorithm
-
-```textSTARTLoad DatasetPreprocess DataExtract FeaturesTrain Isolation ForestFOR each pump&#x20;     Compute Anomaly Score&#x20;     Generate Priority&#x20;     Compute Hybrid Score&#x20;     Store in HashMap CacheEND FORStart Ingress Engine & Application ServerWHILE server running&#x20;     Receive GET / PUT / DELETE&#x20;     Access Cache&#x20;     IF miss&#x20;            Load from SQLite&#x20;     Update Frequency&#x20;     Update Recency&#x20;     Update TTL&#x20;     Recalculate Hybrid Score&#x20;     Evict Lowest Score if FullEND WHILEIf Crash&#x20;     Read WAL&#x20;     Replay Operations&#x20;     Restore CacheEND```
-
-1. Dataset Loading
-2. Feature Extraction
-3. Isolation Forest Anomaly Detection
-4. Priority Generation
-5. HashMap with Chaining
-6. Hybrid Cache Score Calculation
-7. Cache Eviction
-8. GET Request Processing
-9. PUT Request Processing with WAL
-10. Crash Recovery using WAL
