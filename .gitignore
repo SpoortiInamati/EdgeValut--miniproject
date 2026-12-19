@@ -1,0 +1,40 @@
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Local databases
+*.db
+*.db-shm
+*.db-wal
+
+# Runtime WAL files
+*.wal
+
+# Logs
+*.log
+
+# Frontend dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+
+# Editor and OS files
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Supabase runtime data
+backend/supabase_sync_ledger.json
