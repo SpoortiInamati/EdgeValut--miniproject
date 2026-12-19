@@ -3,7 +3,7 @@ import json
 import pandas as pd
 from datetime import datetime, timedelta
 from backend.config import settings
-from backend.database import engine, SessionLocal, Base, ensure_schema_migrations
+from backend.database import engine, SessionLocal, Base, ensure_schema_migrations, utc_now
 from backend.models import (
     User, Machine, MachineReading, MachinePrediction,
     MaintenanceRecord, Alert, ManualIssueReport, DatasetRecord
@@ -108,7 +108,7 @@ def init_database():
                     db.commit()
 
                     # Add 10 historical readings for time-series charts
-                    now = datetime.utcnow()
+                    now = utc_now()
                     for step in range(10, 0, -1):
                         r_time = now - timedelta(minutes=step * 15)
                         reading = MachineReading(

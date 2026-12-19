@@ -1,7 +1,6 @@
-from datetime import datetime
 from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, Text, ForeignKey
 from sqlalchemy.orm import relationship
-from backend.database import Base
+from backend.database import Base, utc_now
 
 class User(Base):
     __tablename__ = "users"
@@ -15,7 +14,7 @@ class User(Base):
     department = Column(String(100), default="Plant Floor")
     status = Column(String(20), default="Active")
     last_login = Column(String(50), default="Just now")
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
     notifications = relationship("Notification", back_populates="user", cascade="all, delete-orphan")
 
@@ -35,8 +34,8 @@ class Machine(Base):
     storage = Column(String(30), default="Both")
     issue_detected = Column(Text, default="Nominal telemetry.")
     recommendation = Column(Text, default="Standard operation cycle.")
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
 
     readings = relationship("MachineReading", back_populates="machine", cascade="all, delete-orphan")
     predictions = relationship("MachinePrediction", back_populates="machine", cascade="all, delete-orphan")
@@ -56,7 +55,7 @@ class MachineReading(Base):
     flow_rate = Column(Float, nullable=False)
     rpm = Column(Float, nullable=False)
     operational_hours = Column(Float, nullable=False)
-    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+    timestamp = Column(DateTime, default=utc_now, index=True)
 
     machine = relationship("Machine", back_populates="readings")
 
@@ -72,7 +71,7 @@ class MachinePrediction(Base):
     hybrid_risk = Column(Float, nullable=False)
     priority = Column(Float, nullable=False)
     predicted_status = Column(String(30), nullable=False)
-    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+    timestamp = Column(DateTime, default=utc_now, index=True)
 
     machine = relationship("Machine", back_populates="predictions")
 
@@ -92,7 +91,7 @@ class MaintenanceRecord(Base):
     est_downtime = Column(String(50), default="30 mins")
     parts = Column(String(200), default="Standard consumables")
     notes = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
     completed_at = Column(DateTime, nullable=True)
 
     machine = relationship("Machine", back_populates="tasks")
@@ -110,7 +109,7 @@ class Alert(Base):
     status = Column(String(20), default="New")     # New, Acknowledged, In Review, Resolved
     assigned_to = Column(String(100), default="Unassigned")
     notes = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
     resolved_at = Column(DateTime, nullable=True)
 
     machine = relationship("Machine", back_populates="alerts")
@@ -129,7 +128,7 @@ class ManualIssueReport(Base):
     reporter_name = Column(String(100), nullable=False)
     status = Column(String(30), default="Under Investigation")  # New, Confirmed, Under Investigation, Rejected, Resolved
     resolution_notes = Column(Text, nullable=True)
-    timestamp = Column(DateTime, default=datetime.utcnow)
+    timestamp = Column(DateTime, default=utc_now)
 
     machine = relationship("Machine", back_populates="manual_reports")
 
@@ -143,7 +142,7 @@ class Notification(Base):
     message = Column(String(255), nullable=False)
     severity = Column(String(20), default="Medium")
     read_status = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
     user = relationship("User", back_populates="notifications")
 
@@ -158,7 +157,7 @@ class AuditLog(Base):
     target_type = Column(String(50), nullable=True)
     target_id = Column(String(50), nullable=True)
     details = Column(Text, nullable=True)
-    timestamp = Column(DateTime, default=datetime.utcnow)
+    timestamp = Column(DateTime, default=utc_now)
 
 
 class DatasetRecord(Base):

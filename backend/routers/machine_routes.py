@@ -1,7 +1,7 @@
 import io
 import csv
 import json
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse, Response
@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import desc, text
 from sqlalchemy.exc import IntegrityError
 
-from backend.database import get_db, SessionLocal
+from backend.database import get_db, SessionLocal, utc_now
 from backend.models import (
     Machine, MachineReading, MachinePrediction, Alert,
     ManualIssueReport, MaintenanceRecord, AuditLog, User
@@ -87,7 +87,7 @@ def get_machines(
 
         cache_score = cache_node.calculate_hybrid_score() if cache_node else round(0.5 * m.priority + 0.3 * 10 + 0.2 * 8 + 0.1 * 10, 1)
         freq = cache_node.frequency if cache_node else 12
-        recency = max(1, int((datetime.utcnow() - (latest.timestamp if latest else m.updated_at)).total_seconds() / 60))
+        recency = max(1, int((utc_now() - (latest.timestamp if latest else m.updated_at)).total_seconds() / 60))
 
         results.append({
             "id": m.id,
@@ -137,7 +137,7 @@ def create_machine(
     issue_text = prediction.get("issue_detected") or (
         "Elevated readings detected." if machine_status != "Healthy" else "Nominal telemetry upon commissioning."
     )
-    now_dt = datetime.utcnow()
+    now_dt = utc_now()
     rid = f"{machine_in.id}-{now_ms()}"
 
     # 2. Serialize admin create with registry_lock (Order #1) and commit SQLite BEFORE atomic registry swap (Req 7)
@@ -193,7 +193,7 @@ def create_machine(
             if prediction.get("alert_required"):
                 alert_severity = prediction.get("alert_severity", "Critical")
                 db.add(Alert(
-                    id=f"ALT-{int(datetime.utcnow().timestamp()) % 8999 + 1000}",
+                    id=f"ALT-{int(datetime.now(timezone.utc).timestamp()) % 8999 + 1000}",
                     machine_id=machine_in.id,
                     severity=alert_severity,
                     source="AI Model (Random Forest + Isolation Forest)",
@@ -442,7 +442,7 @@ def add_sensor_reading(
         operational_hours=reading_in.operational_hours,
     )
 
-    now_dt = datetime.utcnow()
+    now_dt = utc_now()
     pred_status = prediction["predicted_status"]
 
     # Invalid / missing / NaN / out-of-range reading -> "unscored", no alert, no model call, no WAL write
@@ -578,7 +578,7 @@ def add_sensor_reading(
                 .first()
             )
             if not existing_alert:
-                alert_id = f"ALT-{int(datetime.utcnow().timestamp()) % 8999 + 1000}"
+                alert_id = f"ALT-{int(datetime.now(timezone.utc).timestamp()) % 8999 + 1000}"
                 new_alert = Alert(
                     id=alert_id,
                     machine_id=id,
@@ -701,7 +701,7 @@ def delete_machine(
                     # Preferred soft delete (active=0)
                     m.active = 0
                     m.status = "Offline"
-                    m.updated_at = datetime.utcnow()
+                    m.updated_at = utc_now()
                     action_name = "MACHINE_SOFT_DELETED"
 
                 db.add(AuditLog(

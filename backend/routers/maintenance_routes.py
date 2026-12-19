@@ -1,10 +1,10 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 
-from backend.database import get_db
+from backend.database import get_db, utc_now
 from backend.models import MaintenanceRecord, Machine, User, AuditLog
 from backend.schemas import TaskResponse, TaskCreate, TaskUpdateProgress
 from backend.auth import get_current_user
@@ -57,7 +57,7 @@ def create_maintenance_task(
     if not machine:
         raise HTTPException(status_code=404, detail=f"Machine '{task_in.machine_id}' not found.")
 
-    task_id = f"TSK-{int(datetime.utcnow().timestamp()) % 899 + 100}"
+    task_id = f"TSK-{int(datetime.now(timezone.utc).timestamp()) % 899 + 100}"
     new_task = MaintenanceRecord(
         id=task_id,
         machine_id=task_in.machine_id,
@@ -70,7 +70,7 @@ def create_maintenance_task(
         line=task_in.line or machine.line,
         est_downtime=task_in.est_downtime or "30 mins",
         parts=task_in.parts or "Standard spare kit",
-        created_at=datetime.utcnow()
+        created_at=utc_now()
     )
     db.add(new_task)
     db.commit()
@@ -116,7 +116,7 @@ def update_task_progress(
     task.progress = update_in.progress
     if update_in.progress == 100:
         task.status = "Completed"
-        task.completed_at = datetime.utcnow()
+        task.completed_at = utc_now()
         # Restore machine to healthy
         machine = db.query(Machine).filter(Machine.id == task.machine_id).first()
         if machine and machine.status != "Healthy":
@@ -142,7 +142,7 @@ def complete_task(id: str, db: Session = Depends(get_db)):
 
     task.progress = 100
     task.status = "Completed"
-    task.completed_at = datetime.utcnow()
+    task.completed_at = utc_now()
 
     # Restore machine to healthy
     machine = db.query(Machine).filter(Machine.id == task.machine_id).first()

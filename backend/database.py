@@ -1,7 +1,13 @@
 import sqlite3
+from datetime import datetime, timezone
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker, declarative_base
 from backend.config import settings
+
+
+def utc_now() -> datetime:
+    """Return current UTC time as a naive datetime compatible with existing SQLite columns."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 engine = create_engine(
     settings.DATABASE_URL,

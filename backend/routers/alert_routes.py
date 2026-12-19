@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 
-from backend.database import get_db
+from backend.database import get_db, utc_now
 from backend.models import Alert, ManualIssueReport, Machine, User, AuditLog
 from backend.schemas import AlertResponse, AlertCreate, ManualIssueCreate, ManualIssueResponse
 from backend.auth import get_current_user
@@ -77,7 +77,7 @@ def report_undetected_issue(
         reporter_id=reporter_id,
         reporter_name=reporter_name,
         status="Under Investigation",
-        timestamp=datetime.utcnow()
+        timestamp=utc_now()
     )
     db.add(manual_report)
     db.commit()
@@ -148,7 +148,7 @@ def resolve_alert(
         raise HTTPException(status_code=404, detail="Alert not found.")
 
     alert.status = "Resolved"
-    alert.resolved_at = datetime.utcnow()
+    alert.resolved_at = utc_now()
     if notes:
         alert.notes = (alert.notes or "") + f" | Resolution: {notes}"
     db.commit()

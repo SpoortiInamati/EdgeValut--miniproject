@@ -12,7 +12,7 @@ import sqlite3
 import threading
 import urllib.parse
 from collections import deque
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional, Tuple
 
 from backend.config import settings
@@ -726,7 +726,7 @@ class SqliteStorageBridge:
             t = k.get("t", "")
             rid = k.get("rid", "")
             now = now_ms()
-            now_dt = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S.%f")
+            now_dt = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S.%f")
 
             try:
                 c = self.conn.cursor()
@@ -956,7 +956,7 @@ class SqliteStorageBridge:
                     return False
                 target_mid = row[0]
                 alert_id = f"ALT-CKPT-{now_ms() % 1000000}"
-                now_dt = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S.%f")
+                now_dt = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S.%f")
                 c.execute(
                     """
                     INSERT OR IGNORE INTO alerts (

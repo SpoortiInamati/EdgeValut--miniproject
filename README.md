@@ -1,5 +1,9 @@
 # EdgeVault
 
+[![CI](https://github.com/SpoortiInamati/EdgeValut--miniproject/actions/workflows/ci.yml/badge.svg)](https://github.com/SpoortiInamati/EdgeValut--miniproject/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 Persistent in-memory key-value cache and predictive maintenance web application for industrial pump and rotating-equipment telemetry.
 
 Developed as a CSE Mini Project (Theme 7: In-Memory Key-Value Store with Persistence and Eviction) at KLE Technological University, Hubballi, Team 9, guided by Prof. Priydarshini Patil.
@@ -55,6 +59,13 @@ python server.py
 ```
 
 Open `http://127.0.0.1:5000` for the web UI, or `http://127.0.0.1:5000/docs` for interactive OpenAPI documentation.
+
+### Docker
+
+```bash
+docker build -t edgevault .
+docker run --rm -p 5000:5000 -e EDGEVAULT_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')" edgevault
+```
 
 On startup, `backend.init_db.init_database()` verifies SQLite integrity (with snapshot fallback), creates tables, loads the pre-trained joblib models under `backend/models_ml/`, and seeds sample fleet machines from `seed_data.json`. No default user accounts are pre-seeded; register an account through the UI or `POST /api/auth/register`.
 
@@ -150,6 +161,11 @@ Utility scripts:
 ├── server.py                     # Uvicorn launcher
 └── LICENSE                       # MIT License
 ```
+
+## Contributing and Security
+
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and PR checks.
+- See [SECURITY.md](SECURITY.md) for deployment guidance and reporting vulnerabilities.
 
 ## License
 
