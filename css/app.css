@@ -1,7 +1,4 @@
-/* ==========================================================================
-   EdgeVault - Modern Industrial Machine Monitoring & Predictive Maintenance
-   Design System & Pastel Theme
-   ========================================================================== */
+/* EdgeVault design system and theme tokens */
 
 :root {
   /* Elegant Pastel Color Palette */
@@ -105,9 +102,7 @@ button, input, select, textarea {
   background-color: var(--bg-cream);
 }
 
-/* ==========================================================================
-   AUTHENTICATION VIEW (SPLIT LAYOUT)
-   ========================================================================== */
+/* AUTHENTICATION VIEW (SPLIT LAYOUT) */
 .auth-container {
   display: flex;
   width: 100vw;
@@ -477,9 +472,7 @@ button, input, select, textarea {
 .quick-role-pill.role-4 { background-color: var(--soft-peach-light); color: var(--soft-peach-dark); }
 .quick-role-pill.role-5 { background-color: var(--soft-yellow-light); color: var(--soft-yellow-dark); }
 
-/* ==========================================================================
-   MAIN DASHBOARD SHELL & SIDEBAR
-   ========================================================================== */
+/* MAIN DASHBOARD SHELL & SIDEBAR */
 .main-shell {
   display: flex;
   width: 100vw;
@@ -631,9 +624,7 @@ button, input, select, textarea {
   display: none;
 }
 
-/* ==========================================================================
-   MAIN CONTENT AREA & TOPBAR
-   ========================================================================== */
+/* MAIN CONTENT AREA & TOPBAR */
 .content-area {
   flex: 1;
   display: flex;
@@ -879,9 +870,7 @@ button, input, select, textarea {
   color: var(--text-muted);
 }
 
-/* ==========================================================================
-   PAGE CONTAINER & SECTION HEADERS
-   ========================================================================== */
+/* PAGE CONTAINER & SECTION HEADERS */
 .page-container {
   padding: 28px 32px 48px;
 }
@@ -938,9 +927,7 @@ button, input, select, textarea {
   background-color: var(--sidebar-lavender);
 }
 
-/* ==========================================================================
-   STAT CARDS (EXACT MATCH TO FIGMA / SCREENSHOTS)
-   ========================================================================== */
+/* STAT CARDS (EXACT MATCH TO FIGMA / SCREENSHOTS) */
 .stats-grid-5 {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -1014,9 +1001,7 @@ button, input, select, textarea {
   font-weight: 500;
 }
 
-/* ==========================================================================
-   TWO COLUMN DASHBOARD SECTIONS
-   ========================================================================== */
+/* TWO COLUMN DASHBOARD SECTIONS */
 .dashboard-grid-2-1 {
   display: grid;
   grid-template-columns: 2fr 1fr;
@@ -1069,9 +1054,7 @@ button, input, select, textarea {
   text-decoration: underline;
 }
 
-/* ==========================================================================
-   DONUT CHART & KPI GAUGES (EXACT MATCH)
-   ========================================================================== */
+/* DONUT CHART & KPI GAUGES (EXACT MATCH) */
 .donut-chart-container {
   display: flex;
   flex-direction: column;
@@ -1146,9 +1129,7 @@ button, input, select, textarea {
   color: var(--text-charcoal);
 }
 
-/* ==========================================================================
-   PROGRESS BARS (PRODUCTION READINESS & RISK RANKING)
-   ========================================================================== */
+/* PROGRESS BARS (PRODUCTION READINESS & RISK RANKING) */
 .progress-list {
   display: flex;
   flex-direction: column;
@@ -1189,9 +1170,7 @@ button, input, select, textarea {
 .progress-fill.lavender { background-color: var(--lavender); }
 .progress-fill.peach { background-color: var(--soft-peach); }
 
-/* ==========================================================================
-   HISTORICAL HEALTH BARS (PLANT MANAGER VIEW)
-   ========================================================================== */
+/* HISTORICAL HEALTH BARS (PLANT MANAGER VIEW) */
 .historical-bars-container {
   display: flex;
   align-items: flex-end;
@@ -1240,9 +1219,7 @@ button, input, select, textarea {
   font-weight: 600;
 }
 
-/* ==========================================================================
-   CRITICAL ALERTS BANNER / CARDS
-   ========================================================================== */
+/* CRITICAL ALERTS BANNER / CARDS */
 .critical-alerts-section {
   background-color: var(--card-white);
   border-radius: var(--radius-lg);
@@ -1288,9 +1265,7 @@ button, input, select, textarea {
   color: var(--text-muted);
 }
 
-/* ==========================================================================
-   MAINTENANCE TASK BOARD CARDS (ENGINEER VIEW)
-   ========================================================================== */
+/* MAINTENANCE TASK BOARD CARDS (ENGINEER VIEW) */
 .task-cards-list {
   display: flex;
   flex-direction: column;
@@ -1347,9 +1322,7 @@ button, input, select, textarea {
   background-color: var(--primary-blue-hover);
 }
 
-/* ==========================================================================
-   TABLES (MACHINE REGISTRY, DATASET, USERS)
-   ========================================================================== */
+/* TABLES (MACHINE REGISTRY, DATASET, USERS) */
 .table-responsive {
   width: 100%;
   overflow-x: auto;
@@ -1458,9 +1431,7 @@ button, input, select, textarea {
   color: var(--mint-dark);
 }
 
-/* ==========================================================================
-   FILTER BAR & ACTIONS
-   ========================================================================== */
+/* FILTER BAR & ACTIONS */
 .filter-bar {
   display: flex;
   align-items: center;
@@ -1503,9 +1474,7 @@ button, input, select, textarea {
   min-width: 200px;
 }
 
-/* ==========================================================================
-   MODALS (ADD MACHINE, DETAILS, REPORT ISSUE, ETC.)
-   ========================================================================== */
+/* MODALS (ADD MACHINE, DETAILS, REPORT ISSUE, ETC.) */
 .modal-backdrop {
   position: fixed;
   top: 0;
@@ -1588,9 +1557,7 @@ button, input, select, textarea {
   border-top: 1px solid var(--border-color);
 }
 
-/* ==========================================================================
-   STORAGE ENGINE & CACHE SIMULATOR STYLES
-   ========================================================================== */
+/* STORAGE ENGINE & CACHE SIMULATOR STYLES */
 .simulator-box {
   background-color: var(--sidebar-lavender);
   border-radius: var(--radius-lg);
@@ -1631,9 +1598,7 @@ button, input, select, textarea {
   text-align: center;
 }
 
-/* ==========================================================================
-   CONFUSION MATRIX & ML METRICS
-   ========================================================================== */
+/* CONFUSION MATRIX & ML METRICS */
 .confusion-matrix-grid {
   display: grid;
   grid-template-columns: 80px 1fr 1fr;
@@ -1653,9 +1618,7 @@ button, input, select, textarea {
 .cm-cell.fp { background-color: var(--soft-peach); color: var(--soft-peach-dark); }
 .cm-cell.fn { background-color: var(--soft-peach); color: var(--soft-peach-dark); }
 
-/* ==========================================================================
-   RESPONSIVE DESIGN BREAKPOINTS
-   ========================================================================== */
+/* RESPONSIVE DESIGN BREAKPOINTS */
 @media (max-width: 1200px) {
   .stats-grid-5 {
     grid-template-columns: repeat(3, 1fr);

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """
-EdgeVault Comprehensive Backend & Integration Test Suite
-Verifies all 17 critical modules specified in STEP 15.
+End-to-end smoke script against the EdgeVault FastAPI routes (run via python test_backend.py).
 """
 
 import sys
@@ -26,9 +25,7 @@ def test_suite():
         else:
             print(f"  [FAIL] Test {total}: {name} -> {details}")
 
-    print("\n" + "=" * 65)
-    print("=== Running EdgeVault Full-Stack Test Suite ===")
-    print("=" * 65)
+    print("\nRunning EdgeVault end-to-end API checks...")
 
     # 1. Health check
     res = client.get("/health")

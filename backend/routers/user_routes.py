@@ -1,13 +1,14 @@
+from datetime import datetime, timezone
 from typing import List, Optional
-from datetime import datetime
-from fastapi import APIRouter, Depends, HTTPException, status
+
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from backend.auth import get_current_user, get_password_hash
 from backend.database import get_db
-from backend.models import User, AuditLog
-from backend.schemas import UserResponse, UserCreate, UserUpdate
-from backend.auth import get_password_hash, get_current_user
+from backend.models import AuditLog, User
 from backend.routers.auth_routes import generate_next_employee_id
+from backend.schemas import UserCreate, UserResponse, UserUpdate
 from backend.supabase_service import supabase_service
 
 router = APIRouter(prefix="/api/users", tags=["User Management"])
@@ -53,24 +54,24 @@ def create_user(
     db.commit()
     db.refresh(new_user)
 
-    # Sync to Supabase project lpznjxutxinxyzuvdhlu
-    supabase_service.store_employee({
-        "id": new_user.id,
-        "full_name": new_user.full_name,
-        "employee_id": new_user.employee_id,
-        "email": new_user.email,
-        "role": new_user.role,
-        "department": new_user.department,
-        "status": new_user.status,
-        "created_at": datetime.utcnow().isoformat()
-    })
+    if supabase_service.is_configured:
+        supabase_service.store_employee({
+            "id": new_user.id,
+            "full_name": new_user.full_name,
+            "employee_id": new_user.employee_id,
+            "email": new_user.email,
+            "role": new_user.role,
+            "department": new_user.department,
+            "status": new_user.status,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        })
 
     audit = AuditLog(
         user_name=current_user.full_name if current_user else "System Admin",
         action="USER_CREATED",
         target_type="User",
         target_id=str(new_user.id),
-        details=f"Created user {new_user.full_name} ({new_user.employee_id}) with role {new_user.role}. Synced to Supabase lpznjxutxinxyzuvdhlu."
+        details=f"Created user {new_user.full_name} ({new_user.employee_id}) with role {new_user.role}.",
     )
     db.add(audit)
     db.commit()

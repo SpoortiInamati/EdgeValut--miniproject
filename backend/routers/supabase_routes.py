@@ -1,6 +1,5 @@
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from typing import Optional
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
@@ -9,29 +8,34 @@ from backend.supabase_service import supabase_service
 
 router = APIRouter(prefix="/api/supabase", tags=["Supabase Integration"])
 
+
 class SupabaseKeyUpdate(BaseModel):
     api_key: str
 
+
 @router.get("/status")
 def get_supabase_status():
-    """Returns the current Supabase cloud sync status for project lpznjxutxinxyzuvdhlu"""
+    """Return current Supabase sync status and local ledger counts."""
     return supabase_service.get_status()
+
 
 @router.post("/config")
 def update_supabase_key(req: SupabaseKeyUpdate):
-    """Sets or updates the Supabase anon / service role key for project lpznjxutxinxyzuvdhlu"""
-    if not req.api_key.strip():
+    """Set or update the Supabase API key at runtime."""
+    key = req.api_key.strip()
+    if not key:
         raise HTTPException(status_code=400, detail="API key cannot be empty.")
-    supabase_service.set_key(req.api_key.strip())
+    supabase_service.set_key(key)
     return {
         "status": "SUCCESS",
-        "message": "Supabase API key updated successfully for project lpznjxutxinxyzuvdhlu",
-        "has_key": True
+        "message": "Supabase API key updated.",
+        "has_key": True,
     }
+
 
 @router.post("/sync-now")
 def trigger_supabase_sync(db: Session = Depends(get_db)):
-    """Pushes all registered employees and login audit records to Supabase tables"""
+    """Push registered employees and buffered login logs to Supabase."""
     users = db.query(User).all()
     user_list = [
         {
@@ -42,7 +46,7 @@ def trigger_supabase_sync(db: Session = Depends(get_db)):
             "role": u.role,
             "department": u.department,
             "status": u.status,
-            "created_at": u.created_at.isoformat() if hasattr(u, "created_at") and u.created_at else None
+            "created_at": u.created_at.isoformat() if getattr(u, "created_at", None) else None,
         }
         for u in users
     ]
@@ -51,5 +55,5 @@ def trigger_supabase_sync(db: Session = Depends(get_db)):
         "status": "SUCCESS",
         "project_id": supabase_service.project_id,
         "supabase_url": supabase_service.base_url,
-        "sync_results": res
+        "sync_results": res,
     }

@@ -182,7 +182,7 @@
 
       updateUserDisplay();
       renderCurrentPage();
-      console.log("✅ [EdgeVault] Connected to FastAPI Backend with full persistence!");
+      console.log("[EdgeVault] Connected to FastAPI backend");
     } catch (err) {
       console.warn("[EdgeVault] Backend initialization note:", err.message);
     }
@@ -292,9 +292,7 @@
     }
   }
 
-  // ==========================================================================
   // ROLE-BASED DASHBOARD DISPATCHER (5 DISTINCT DASHBOARDS)
-  // ==========================================================================
   function renderRoleDashboard(container) {
     const role = state.currentUser.role;
     if (role === 'Maintenance Engineer') {
@@ -311,9 +309,7 @@
     }
   }
 
-  // --------------------------------------------------------------------------
   // DASHBOARD 1: FACTORY OPERATOR (Matching Screenshot media_1793436621703.png)
-  // --------------------------------------------------------------------------
   function renderFactoryOperatorDashboard(container) {
     const healthyCount = state.machines.filter((m) => m.status === 'Healthy').length;
     const abnormalCount = state.machines.filter((m) => m.status === 'Abnormal').length;
@@ -498,9 +494,7 @@
     `;
   }
 
-  // --------------------------------------------------------------------------
   // DASHBOARD 2: MAINTENANCE ENGINEER (Matching Screenshot media_1793436621698.png)
-  // --------------------------------------------------------------------------
   function renderMaintenanceEngineerDashboard(container) {
     const maintRequiredCount = 7;
     const criticalMachinesCount = 2;
@@ -651,9 +645,7 @@
     `;
   }
 
-  // --------------------------------------------------------------------------
   // DASHBOARD 3: PRODUCTION SUPERVISOR (Matching Screenshot media_1793436621695.png)
-  // --------------------------------------------------------------------------
   function renderProductionSupervisorDashboard(container) {
     const availableCount = 41;
     const unavailableCount = 4;
@@ -772,9 +764,7 @@
     `;
   }
 
-  // --------------------------------------------------------------------------
   // DASHBOARD 4: PLANT MANAGER (Matching Screenshot media_1793436621693.png)
-  // --------------------------------------------------------------------------
   function renderPlantManagerDashboard(container) {
     const overallHealthPct = '81.3%';
     const abnormalPct = '8.3%';
@@ -909,9 +899,7 @@
     `;
   }
 
-  // --------------------------------------------------------------------------
   // DASHBOARD 5: SYSTEM ADMINISTRATOR
-  // --------------------------------------------------------------------------
   function renderSystemAdminDashboard(container) {
     const sm = state.storageMetrics;
 
@@ -1032,9 +1020,7 @@
     `;
   }
 
-  // ==========================================================================
   // PAGE: MACHINES MANAGEMENT
-  // ==========================================================================
   function renderMachinesPage(container) {
     // Filter and sort machines
     let filtered = state.machines.filter((m) => {
@@ -1068,7 +1054,7 @@
             <span>Report Issue</span>
           </button>
           <button class="page-action-btn" style="background:var(--soft-peach); color:var(--soft-peach-dark); border:1px solid #F97316;" onclick="EdgeVaultApp.openSimulateTelemetryModal()">
-            <span>⚡ Test ML Engine</span>
+            <span>Test ML Engine</span>
           </button>
           <button class="page-action-btn" onclick="EdgeVaultApp.openAddMachineModal()">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
@@ -1164,7 +1150,7 @@
                     <td>
                       <div style="display:flex; gap:6px;">
                         <button class="btn-task-action" onclick="EdgeVaultApp.openMachineDetailsModal('${m.id}')">Details</button>
-                        <button class="btn-task-action" style="background-color: var(--primary-blue-pastel); color: var(--primary-blue-dark); font-weight:600;" onclick="EdgeVaultApp.openSimulateTelemetryModal('${m.id}')">⚡ Test ML</button>
+                        <button class="btn-task-action" style="background-color: var(--primary-blue-pastel); color: var(--primary-blue-dark); font-weight:600;" onclick="EdgeVaultApp.openSimulateTelemetryModal('${m.id}')">Test ML</button>
                         <button class="btn-task-action" style="background-color: var(--sidebar-lavender);" onclick="EdgeVaultApp.openReportIssueModal('${m.id}')">Report</button>
                       </div>
                     </td>
@@ -1190,9 +1176,7 @@
     `;
   }
 
-  // ==========================================================================
   // PAGE: ANALYTICS (PASTEL CHARTS & FLEET INTELLIGENCE)
-  // ==========================================================================
   function renderAnalyticsPage(container) {
     container.innerHTML = `
       <div class="page-header">
@@ -1420,9 +1404,7 @@
     }
   }
 
-  // ==========================================================================
   // PAGE: ALERTS QUEUE
-  // ==========================================================================
   function renderAlertsPage(container) {
     container.innerHTML = `
       <div class="page-header">
@@ -1485,7 +1467,7 @@
                           <button class="btn-task-action" onclick="EdgeVaultApp.acknowledgeAlert('${a.id}')">Ack</button>
                           <button class="btn-task-action" style="background-color: var(--mint-green); color: var(--mint-dark);" onclick="EdgeVaultApp.resolveAlert('${a.id}')">Resolve</button>
                         `
-                            : `<span style="font-size:12px; color:var(--mint-dark); font-weight:600;">✓ Resolved</span>`
+                            : `<span style="font-size:12px; color:var(--mint-dark); font-weight:600;">Resolved</span>`
                         }
                       </div>
                     </td>
@@ -1500,9 +1482,7 @@
     `;
   }
 
-  // ==========================================================================
   // PAGE: MAINTENANCE WORK ORDERS
-  // ==========================================================================
   function renderMaintenancePage(container) {
     container.innerHTML = `
       <div class="page-header">
@@ -1564,7 +1544,7 @@
                     <td>
                       ${
                         t.status === 'Completed'
-                          ? `<span style="font-size:12px; color:var(--mint-dark); font-weight:600;">✓ Completed</span>`
+                          ? `<span style="font-size:12px; color:var(--mint-dark); font-weight:600;">Completed</span>`
                           : `<button class="btn-task-action" onclick="EdgeVaultApp.openTaskActionModal('${t.id}')">Manage</button>`
                       }
                     </td>
@@ -1579,9 +1559,7 @@
     `;
   }
 
-  // ==========================================================================
   // PAGE: STORAGE AND CACHE MONITORING (ALGORITHMS 5 - 10 IMPLEMENTED)
-  // ==========================================================================
   function renderStoragePage(container) {
     const sm = state.storageMetrics;
 
@@ -1693,7 +1671,7 @@
           </div>
 
           <div style="background-color: var(--bg-cream); border-radius: var(--radius-md); padding: 14px; margin-bottom: 16px; font-size: 12px; line-height: 1.6;">
-            <strong>Write Path:</strong> Client PUT ➔ Write into WAL append-buffer ➔ <code>fsync()</code> ➔ Update SQLite persistent DB ➔ Invalidate/Insert in RAM Chained HashMap ➔ Recalculate Hybrid Score.
+            <strong>Write Path:</strong> Client PUT -> Write into WAL append-buffer -> <code>fsync()</code> -> Update SQLite persistent DB -> Invalidate/Insert in RAM Chained HashMap -> Recalculate Hybrid Score.
           </div>
 
           <div class="table-responsive">
@@ -1734,9 +1712,7 @@
     `;
   }
 
-  // ==========================================================================
   // PAGE: DATASET & MACHINE LEARNING (20,000 PUMP RECORDS)
-  // ==========================================================================
   function renderDatasetPage(container) {
     const m = state.mlMetrics || {
       total_records: 20000,
@@ -1976,9 +1952,7 @@
     `;
   }
 
-  // ==========================================================================
   // PAGE: USER MANAGEMENT
-  // ==========================================================================
   function renderUsersPage(container) {
     container.innerHTML = `
       <div class="page-header">
@@ -2057,9 +2031,7 @@
     `;
   }
 
-  // ==========================================================================
   // PAGE: SETTINGS & PROFILE
-  // ==========================================================================
   function renderSettingsPage(container) {
     container.innerHTML = `
       <div class="page-header">
@@ -2126,9 +2098,7 @@
     `;
   }
 
-  // ==========================================================================
   // MODALS: ADD MACHINE, DETAILS, REPORT UNDETECTED ISSUE, ROLE SWITCHER
-  // ==========================================================================
 
   // 1. Add Machine Modal
   function openAddMachineModal() {
@@ -2138,7 +2108,7 @@
         <div class="modal-card" onclick="event.stopPropagation()">
           <div class="modal-header">
             <h3 class="modal-title">Register New Industrial Machine</h3>
-            <button class="modal-close-btn" onclick="EdgeVaultApp.closeModal()">✕</button>
+            <button class="modal-close-btn" onclick="EdgeVaultApp.closeModal()">&times;</button>
           </div>
 
           <form onsubmit="EdgeVaultApp.handleAddMachine(event)">
@@ -2314,7 +2284,7 @@
                 ${m.type} • ${m.line} • Commissioned: ${m.hours.toLocaleString()} Operating Hours
               </div>
             </div>
-            <button class="modal-close-btn" onclick="EdgeVaultApp.closeModal()">✕</button>
+            <button class="modal-close-btn" onclick="EdgeVaultApp.closeModal()">&times;</button>
           </div>
 
           <!-- Real-time Sensor Values Grid -->
@@ -2373,8 +2343,8 @@
           </div>
 
           <div class="modal-footer">
-            <button class="btn-task-action" style="background:#EEF2FF; color:#4338CA; border:1px solid #C7D2FE; font-weight:600;" onclick="EdgeVaultApp.openStorageFlowDemo('${m.id}')">🔬 Demo Primary vs Secondary Flow</button>
-            <button class="btn-task-action" style="background:var(--primary-blue-pastel); color:var(--primary-blue-dark); font-weight:600;" onclick="EdgeVaultApp.openSimulateTelemetryModal('${m.id}')">⚡ Test ML / Ingest Reading</button>
+            <button class="btn-task-action" style="background:#EEF2FF; color:#4338CA; border:1px solid #C7D2FE; font-weight:600;" onclick="EdgeVaultApp.openStorageFlowDemo('${m.id}')">Demo Primary vs Secondary Flow</button>
+            <button class="btn-task-action" style="background:var(--primary-blue-pastel); color:var(--primary-blue-dark); font-weight:600;" onclick="EdgeVaultApp.openSimulateTelemetryModal('${m.id}')">Test ML / Ingest Reading</button>
             <button class="btn-task-action" style="background:var(--soft-peach); color:var(--soft-peach-dark);" onclick="EdgeVaultApp.openReportIssueModal('${m.id}')">Report Undetected Issue</button>
             <button class="btn-task-action" onclick="EdgeVaultApp.openAddTaskModal('${m.id}')">Schedule Maintenance</button>
             <button class="btn-task-action" style="background:var(--bg-cream); color:var(--text-charcoal);" onclick="EdgeVaultApp.closeModal()">Close</button>
@@ -2400,7 +2370,7 @@
                 Demonstrating Ingress dual-write, Primary Cache Hit (~2.8ms), Score-based Eviction, Secondary SQLite Fallback (~35ms), and Cache Warmup.
               </div>
             </div>
-            <button class="modal-close-btn" onclick="EdgeVaultApp.closeModal()">✕</button>
+            <button class="modal-close-btn" onclick="EdgeVaultApp.closeModal()">&times;</button>
           </div>
 
           <div id="demo-flow-content" style="padding: 10px 0;">
@@ -2475,7 +2445,7 @@
                 Direct Key-Value command interface executing against Primary RAM Chained HashMap (E2) with SQLite WAL Persistence (E3).
               </div>
             </div>
-            <button class="modal-close-btn" onclick="EdgeVaultApp.closeModal()">✕</button>
+            <button class="modal-close-btn" onclick="EdgeVaultApp.closeModal()">&times;</button>
           </div>
 
           <!-- Quick Presets -->
@@ -2601,7 +2571,7 @@
                 Enter live sensor inputs or select a benchmark preset to test real-time classification, risk scoring, and automated alert triggering.
               </div>
             </div>
-            <button class="modal-close-btn" onclick="EdgeVaultApp.closeModal()">✕</button>
+            <button class="modal-close-btn" onclick="EdgeVaultApp.closeModal()">&times;</button>
           </div>
 
           <!-- Benchmark Presets from KLE Tech ML Presentation -->
@@ -2612,19 +2582,19 @@
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
               <button type="button" class="btn-task-action" style="background: #F0FDF4; color: #15803D; border: 1px solid #86EFAC; font-size: 12px;"
                 onclick="EdgeVaultApp.loadMLPreset('healthy')">
-                🟢 Pump C (Nominal / Healthy)
+                Pump C (Nominal / Healthy)
               </button>
               <button type="button" class="btn-task-action" style="background: #FEFCE8; color: #A16207; border: 1px solid #FDE047; font-size: 12px;"
                 onclick="EdgeVaultApp.loadMLPreset('warning')">
-                🟡 Pump B (Moderate Drift / Warning)
+                Pump B (Moderate Drift / Warning)
               </button>
               <button type="button" class="btn-task-action" style="background: #FEF2F2; color: #DC2626; border: 1px solid #FCA5A5; font-size: 12px;"
                 onclick="EdgeVaultApp.loadMLPreset('bearing')">
-                🔴 Pump A (Critical Bearing Failure)
+                Pump A (Critical Bearing Failure)
               </button>
               <button type="button" class="btn-task-action" style="background: #FFF7ED; color: #C2410C; border: 1px solid #FDBA74; font-size: 12px;"
                 onclick="EdgeVaultApp.loadMLPreset('thermal')">
-                🔥 Thermal Runaway (Overheating)
+                Thermal Runaway (Overheating)
               </button>
             </div>
           </div>
@@ -2677,7 +2647,7 @@
             <div class="modal-footer" style="margin-top: 20px;">
               <button type="button" class="btn-task-action" style="background:var(--bg-cream); color:var(--text-charcoal);" onclick="EdgeVaultApp.closeModal()">Close</button>
               <button type="submit" id="btn-run-sim" class="btn-primary-pastel" style="width: auto; padding: 9px 24px; background: linear-gradient(135deg, #7E22CE 0%, #A855F7 100%); color: #FFFFFF;">
-                ⚡ Run ML Classification & Ingest
+                Run ML Classification & Ingest
               </button>
             </div>
           </form>
@@ -2784,10 +2754,10 @@
         const badgeClass = st === 'Abnormal' ? 'critical' : (st === 'Maintenance Required' ? 'warning' : 'healthy');
         const alertHtml = res.alert_created
           ? `<div style="background: #FEF2F2; border-left: 4px solid #DC2626; padding: 10px; border-radius: 6px; margin-top: 10px; font-size: 12px; color: #991B1B;">
-               <strong>⚡ Automated Alert Created:</strong> ${res.alert_id} (${res.alert_severity} Severity) — Dispatched to Alert Queue!
+               <strong>Automated Alert Created:</strong> ${res.alert_id} (${res.alert_severity} Severity) — Dispatched to Alert Queue!
              </div>`
           : `<div style="background: #F0FDF4; border-left: 4px solid #16A34A; padding: 10px; border-radius: 6px; margin-top: 10px; font-size: 12px; color: #166534;">
-               <strong>✓ Nominal State:</strong> Telemetry within safe operating parameters. No alert triggered.
+               <strong>Nominal State:</strong> Telemetry within safe operating parameters. No alert triggered.
              </div>`;
 
         resBox.innerHTML = `
@@ -2827,7 +2797,7 @@
       alert("Error evaluating telemetry: " + err.message);
     } finally {
       btn.disabled = false;
-      btn.innerText = '⚡ Run ML Classification & Ingest';
+      btn.innerText = 'Run ML Classification & Ingest';
     }
   }
 
@@ -2842,7 +2812,7 @@
               <div class="badge source-manual" style="margin-bottom: 6px;">Manually Reported - Not Detected by Model</div>
               <h3 class="modal-title">Report Floor Observed Anomaly</h3>
             </div>
-            <button class="modal-close-btn" onclick="EdgeVaultApp.closeModal()">✕</button>
+            <button class="modal-close-btn" onclick="EdgeVaultApp.closeModal()">&times;</button>
           </div>
 
           <form onsubmit="EdgeVaultApp.handleReportIssue(event)">
@@ -2895,7 +2865,7 @@
             </div>
 
             <div style="background-color: var(--soft-peach-light); border-left: 4px solid var(--soft-peach-dark); padding: 12px; border-radius: 8px; font-size: 12px; color: var(--soft-peach-dark); margin-bottom: 20px;">
-              ⚠️ <strong>Ground-Truth Annotation:</strong> Manually reported anomalies are logged directly to the triage queue with human-in-the-loop priority and will be included in the next model retraining cycle.
+              <strong>Ground-Truth Annotation:</strong> Manually reported anomalies are logged directly to the triage queue with human-in-the-loop priority and will be included in the next model retraining cycle.
             </div>
 
             <div class="modal-footer">
@@ -2981,7 +2951,7 @@
         <div class="modal-card" onclick="event.stopPropagation()">
           <div class="modal-header">
             <h3 class="modal-title">Create Maintenance Work Order</h3>
-            <button class="modal-close-btn" onclick="EdgeVaultApp.closeModal()">✕</button>
+            <button class="modal-close-btn" onclick="EdgeVaultApp.closeModal()">&times;</button>
           </div>
 
           <form onsubmit="EdgeVaultApp.handleAddTask(event)">
@@ -3102,7 +3072,7 @@
               <div style="font-size:11px; color:var(--text-muted);">${task.id} • ${task.machine_id}</div>
               <h3 class="modal-title">${task.title}</h3>
             </div>
-            <button class="modal-close-btn" onclick="EdgeVaultApp.closeModal()">✕</button>
+            <button class="modal-close-btn" onclick="EdgeVaultApp.closeModal()">&times;</button>
           </div>
 
           <div style="margin-bottom: 20px;">
@@ -3169,7 +3139,7 @@
         <div class="modal-card" onclick="event.stopPropagation()">
           <div class="modal-header">
             <h3 class="modal-title">Add Plant Floor User</h3>
-            <button class="modal-close-btn" onclick="EdgeVaultApp.closeModal()">✕</button>
+            <button class="modal-close-btn" onclick="EdgeVaultApp.closeModal()">&times;</button>
           </div>
 
           <form onsubmit="EdgeVaultApp.handleAddUser(event)">
@@ -3318,9 +3288,7 @@ Report Prepared by EdgeVault Intelligence Autonomous Engine.
     if (container) container.innerHTML = '';
   }
 
-  // ==========================================================================
   // HYBRID STORAGE SIMULATION (ALGORITHMS 6, 7, 8, 9, 10)
-  // ==========================================================================
 
   // Live calculator update for Algorithm 6
   async function updateHybridScoreCalc() {
@@ -3466,9 +3434,7 @@ Report Prepared by EdgeVault Intelligence Autonomous Engine.
     );
   }
 
-  // ==========================================================================
   // REAL-TIME TELEMETRY STREAM SIMULATION WITH LIVE ML ENGINE & REAL DATA
-  // ==========================================================================
   function startTelemetrySimulation() {
     if (state.simTimer) clearInterval(state.simTimer);
     state.simTimer = setInterval(async () => {
@@ -3567,9 +3533,7 @@ Report Prepared by EdgeVault Intelligence Autonomous Engine.
     }
   }
 
-  // ==========================================================================
   // GLOBAL SEARCH AUTOCOMPLETE
-  // ==========================================================================
   function handleSearch(e) {
     const q = e.target.value.toLowerCase().trim();
     const dropdown = document.getElementById('search-results-dropdown');
@@ -3626,9 +3590,7 @@ Report Prepared by EdgeVault Intelligence Autonomous Engine.
     }
   }
 
-  // ==========================================================================
   // AUTHENTICATION & LOGIN/REGISTER HANDLERS
-  // ==========================================================================
   function switchAuthTab(tab) {
     const loginContainer = document.getElementById('form-login-container');
     const regContainer = document.getElementById('form-register-container');
@@ -3715,7 +3677,7 @@ Report Prepared by EdgeVault Intelligence Autonomous Engine.
         throw new Error("EdgeVault backend service is not reachable.");
       }
 
-      // Automatically assigned by backend & stored in Supabase lpznjxutxinxyzuvdhlu
+      // Automatically assigned by backend & stored in Supabase cloud sync
       const res = await EdgeVaultAPI.register(fullName, '', email, role, password, dept);
       if (res && res.user) {
         state.currentUser = {

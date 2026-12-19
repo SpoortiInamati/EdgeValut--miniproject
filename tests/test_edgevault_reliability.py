@@ -62,9 +62,7 @@ def _make_engine(tmp_path, max_entries=50, ttl_ms=600000):
     return eng, Sess, wal, bridge, events, reg, cache, db_path, wal_path
 
 
-# ---------------------------------------------------------------------------
 # 1. WAL recovery policy: framing, torn tail, mid-log corruption, shutdown marker
-# ---------------------------------------------------------------------------
 def test_wal_unambiguous_framing_pipes_and_newlines(tmp_path):
     wal_path = str(tmp_path / "pipes.wal")
     wal = Wal(wal_path)
@@ -143,9 +141,7 @@ def test_wal_clean_shutdown_torn_tail_and_midlog_corruption(tmp_path):
     eng.dispose()
 
 
-# ---------------------------------------------------------------------------
 # 2 & 10. Kill-and-restart + replay WAL twice
-# ---------------------------------------------------------------------------
 def test_kill_and_restart_and_replay_twice(tmp_path):
     eng, Sess, wal, bridge, events, reg, cache, db_path, wal_path = _make_engine(tmp_path)
     cache.start_engine()
@@ -201,9 +197,7 @@ def test_kill_and_restart_and_replay_twice(tmp_path):
     eng.dispose()
 
 
-# ---------------------------------------------------------------------------
 # 2 & 10. Corrupt newest snapshot -> fallback to previous verified snapshot + WAL replay
-# ---------------------------------------------------------------------------
 def test_corrupt_newest_snapshot_fallback_and_wal_replay(tmp_path):
     eng, Sess, wal, bridge, events, reg, cache, db_path, wal_path = _make_engine(tmp_path)
     cache.start_engine()
@@ -259,9 +253,7 @@ def test_corrupt_newest_snapshot_fallback_and_wal_replay(tmp_path):
     cache_r.stop_engine()
 
 
-# ---------------------------------------------------------------------------
 # 3 & 10. Checkpoint failure handling: RAM preserved, no new WAL, backoff retry, alert, truncation block
-# ---------------------------------------------------------------------------
 def test_checkpoint_failure_backoff_alert_and_truncation_block(tmp_path):
     eng, Sess, wal, bridge, events, reg, cache, db_path, wal_path = _make_engine(tmp_path)
     cache.checkpoint_backoff_base_ms = 10
@@ -312,9 +304,7 @@ def test_checkpoint_failure_backoff_alert_and_truncation_block(tmp_path):
     eng.dispose()
 
 
-# ---------------------------------------------------------------------------
 # 4. Absolute TTL on replay & skip duplicate / out-of-order LSNs
-# ---------------------------------------------------------------------------
 def test_ttl_absolute_preserved_on_replay_and_out_of_order_skipped(tmp_path):
     eng, Sess, wal, bridge, events, reg, cache, db_path, wal_path = _make_engine(tmp_path)
     wal.open()
@@ -351,9 +341,7 @@ def test_ttl_absolute_preserved_on_replay_and_out_of_order_skipped(tmp_path):
     eng.dispose()
 
 
-# ---------------------------------------------------------------------------
 # 5. Locking: timeout error, exclusive GET promotion, never evict uncommitted
-# ---------------------------------------------------------------------------
 def test_locking_timeout_and_never_evict_uncommitted(tmp_path):
     eng, Sess, wal, bridge, events, reg, cache, db_path, wal_path = _make_engine(tmp_path, max_entries=2)
     cache.lock_timeout_sec = 0.05
@@ -401,9 +389,7 @@ def test_locking_timeout_and_never_evict_uncommitted(tmp_path):
     eng.dispose()
 
 
-# ---------------------------------------------------------------------------
 # 6 & 10. Two-LRU 30% high cap, demotion, O(1) tail eviction, watermarks & burst ingestion
-# ---------------------------------------------------------------------------
 def test_two_lru_cap_demotion_watermarks_and_burst_ingestion(tmp_path):
     # Normalized weights strictly sum to 1.0
     assert abs((W_P + W_F + W_R + W_T) - 1.0) < 1e-5
@@ -434,9 +420,7 @@ def test_two_lru_cap_demotion_watermarks_and_burst_ingestion(tmp_path):
     eng.dispose()
 
 
-# ---------------------------------------------------------------------------
 # 7, 8, 9, 10. Ingestion validation, soft/hard delete, concurrent PUT & DELETE, ML validation & fallback
-# ---------------------------------------------------------------------------
 def test_concurrent_put_delete_and_ingestion_validation():
     from backend.init_db import init_database
     from backend.main import app

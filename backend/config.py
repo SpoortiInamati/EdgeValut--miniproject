@@ -1,7 +1,25 @@
+import logging
 import os
+import secrets
 from pathlib import Path
+from typing import List
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+logger = logging.getLogger("edgevault.config")
+
+
+def _load_secret_key() -> str:
+    env_key = os.getenv("EDGEVAULT_SECRET_KEY", "").strip()
+    if env_key:
+        return env_key
+    logger.warning("EDGEVAULT_SECRET_KEY is not set; using an ephemeral secret for this process.")
+    return secrets.token_urlsafe(32)
+
+
+def _load_allowed_origins() -> List[str]:
+    raw = os.getenv("EDGEVAULT_ALLOWED_ORIGINS", "http://localhost:5000,http://127.0.0.1:5000")
+    return [origin.strip() for origin in raw.split(",") if origin.strip()]
+
 
 class Settings:
     PROJECT_NAME: str = "EdgeVault Predictive Maintenance & Machine Monitoring"
@@ -15,9 +33,10 @@ class Settings:
     SNAPSHOT_DIR: Path = BASE_DIR / "snapshots"
     DATABASE_URL: str = f"sqlite:///{DB_PATH}"
 
-    SECRET_KEY: str = os.getenv("EDGEVAULT_SECRET_KEY", "edgevault-super-secure-industrial-key-2026")
+    SECRET_KEY: str = _load_secret_key()
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
+    ALLOWED_ORIGINS: List[str] = _load_allowed_origins()
 
     DATASET_PATH: Path = BASE_DIR / "details" / "Large_Industrial_Pump_Maintenance_Dataset.csv"
     MODELS_DIR: Path = BASE_DIR / "backend" / "models_ml"
@@ -31,10 +50,14 @@ class Settings:
     CACHE_DEFAULT_TTL_MINUTES: int = 60
     MAX_CHECKPOINT_FAILURES: int = 3
 
-    # Supabase Integration for Employee Details & Login Details
-    SUPABASE_PROJECT_ID: str = os.getenv("SUPABASE_PROJECT_ID", "lpznjxutxinxyzuvdhlu")
-    SUPABASE_URL: str = os.getenv("SUPABASE_URL", f"https://{SUPABASE_PROJECT_ID}.supabase.co")
-    SUPABASE_ANON_KEY: str = os.getenv("SUPABASE_ANON_KEY", os.getenv("SUPABASE_KEY", "sb_publishable_vPj6rs0jleEAQSZYj8ke5A_vXbwNp7W"))
-    SUPABASE_SERVICE_ROLE_KEY: str = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+    # Optional Supabase sync (disabled unless credentials are configured via environment)
+    SUPABASE_PROJECT_ID: str = os.getenv("SUPABASE_PROJECT_ID", "").strip()
+    SUPABASE_URL: str = os.getenv(
+        "SUPABASE_URL",
+        f"https://{SUPABASE_PROJECT_ID}.supabase.co" if SUPABASE_PROJECT_ID else "",
+    ).strip()
+    SUPABASE_ANON_KEY: str = os.getenv("SUPABASE_ANON_KEY", os.getenv("SUPABASE_KEY", "")).strip()
+    SUPABASE_SERVICE_ROLE_KEY: str = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+
 
 settings = Settings()

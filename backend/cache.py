@@ -516,9 +516,7 @@ class HybridStorageCache:
     def _list_for_tier(self, tier: str) -> DoublyLinkedList:
         return self.high_lru if tier == "high" else self.normal_lru
 
-    # ------------------------------------------------------------------
     # Legacy compatibility properties for scripts/routers
-    # ------------------------------------------------------------------
     @property
     def table_size(self) -> int:
         return self.hash_map.bucket_count()
@@ -566,9 +564,7 @@ class HybridStorageCache:
         with _acquire_lock(self._lock, "cache_lock", self.lock_timeout_sec):
             return self.hash_map.find(key)
 
-    # ------------------------------------------------------------------
     # Lifecycle: Start / Stop / Background Persistence Worker & Reaper
-    # ------------------------------------------------------------------
     def _verified_truncate_wal(self, ckpt_lsn: int) -> bool:
         """Runs PRAGMA integrity_check and creates a verified rolling snapshot before truncating WAL."""
         if self.wal_truncation_blocked or ckpt_lsn <= 0:
@@ -856,9 +852,7 @@ class HybridStorageCache:
         if done_ev is not None:
             done_ev.wait(timeout=2.0)
 
-    # ------------------------------------------------------------------
     # E1 Core Cache Operations: O(1) Two-LRU Management, Watermarks & Eviction
-    # ------------------------------------------------------------------
     def _drain_touches_locked(self, now_m: int):
         with _acquire_lock(self._touch_lock, "touch_lock", self.lock_timeout_sec):
             t = self._touches
@@ -997,9 +991,7 @@ class HybridStorageCache:
                 evicted += 1
         return evicted
 
-    # ------------------------------------------------------------------
     # Public E1 + E2 API (Backward-Compatible Signatures)
-    # ------------------------------------------------------------------
     def _put_in_ram_locked(
         self,
         key: str,
@@ -1341,9 +1333,7 @@ class HybridStorageCache:
         self._enqueue_persistence("D", key, rid, payload, wait_sync=sync_wait, feed_op="DEL")
         return removed
 
-    # ------------------------------------------------------------------
     # E2 Crash Recovery, Storage Delay, Flush & Crash Simulation
-    # ------------------------------------------------------------------
     def replay_wal_recovery(self, restore_cache: bool = True) -> Dict[str, Any]:
         """
         Algorithm 10: Authentic Crash Recovery (WAL Inspect + Replay + Absolute-TTL Cache Restoration).
@@ -1743,9 +1733,7 @@ class HybridStorageCache:
         }
         self._recent_wal_feed.appendleft(entry)
 
-    # ------------------------------------------------------------------
     # E2 IN-MEMORY KEY-VALUE STORE COMMAND INTERFACE
-    # ------------------------------------------------------------------
     def kv_set(self, key: str, value: Any, ex: Optional[int] = 3600, priority: float = 5.0) -> str:
         ttl_minutes = max(1, int(ex / 60)) if ex else 60
         if isinstance(value, str):
@@ -1970,9 +1958,7 @@ class HybridStorageCache:
         except Exception as e:
             return {"error": f"Execution error: {str(e)}"}
 
-    # ------------------------------------------------------------------
     # Statistics & Full Engine State Snapshot
-    # ------------------------------------------------------------------
     def get_stats(self, persistent_records_count: int = 20000) -> Dict[str, Any]:
         total_requests = self.hit_count + self.miss_count
         hit_rate = round((self.hit_count / total_requests * 100), 1) if total_requests > 0 else 0.0
