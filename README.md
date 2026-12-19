@@ -39,7 +39,7 @@ flowchart TD
 
 ## Quick Start
 
-Requires Python 3.10+.
+Requires Python 3.11+ (matches the bundled `scikit-learn==1.9.1` model artifacts under `backend/models_ml/`).
 
 ```bash
 git clone https://github.com/SpoortiInamati/EdgeValut--miniproject.git
