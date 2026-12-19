@@ -1,11 +1,9 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-from sqlalchemy import func
 
 from backend.database import get_db
-from backend.models import Machine, Alert, MaintenanceRecord, MachineReading
+from backend.models import Machine, Alert, MaintenanceRecord
 from backend.schemas import AnalyticsSummaryResponse
-from backend.cache import hybrid_cache
 
 router = APIRouter(prefix="/api/analytics", tags=["Analytics & Operational Intelligence"])
 

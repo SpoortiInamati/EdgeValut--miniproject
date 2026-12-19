@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
-from typing import Dict, Any, Optional, List
+from typing import Any, Optional
 from sqlalchemy.orm import Session
 
 from backend.database import get_db

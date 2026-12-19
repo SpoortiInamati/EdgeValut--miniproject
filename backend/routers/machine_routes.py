@@ -1,7 +1,7 @@
 import io
 import csv
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse, Response
@@ -14,8 +14,8 @@ from backend.models import (
     Machine, MachineReading, MachinePrediction, Alert,
     ManualIssueReport, MaintenanceRecord, AuditLog, User
 )
-from backend.schemas import MachineCreate, MachineUpdate, MachineResponse, MachineDetailResponse, ReadingCreate, ReadingResponse
-from backend.auth import get_current_user, require_role
+from backend.schemas import MachineCreate, MachineResponse, MachineDetailResponse, ReadingCreate, ReadingResponse
+from backend.auth import get_current_user
 from backend.ml_engine import ml_engine
 from backend.cache import (
     hybrid_cache,

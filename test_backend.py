@@ -4,11 +4,10 @@ End-to-end smoke script against the EdgeVault FastAPI routes (run via python tes
 """
 
 import sys
-import json
 from fastapi.testclient import TestClient
 from backend.main import app
 from backend.database import SessionLocal
-from backend.models import Machine, User, Alert, MaintenanceRecord, DatasetRecord, AuditLog
+from backend.models import User, AuditLog
 
 client = TestClient(app)
 

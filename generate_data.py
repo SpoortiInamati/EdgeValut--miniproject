@@ -594,7 +594,7 @@ full_data = {
     'users': users
 }
 
-with open('seed_data.json', 'w') as f:
+with open('seed_data.json', 'w', encoding='utf-8') as f:
     json.dump(full_data, f, indent=2)
 
 print('seed_data.json generated successfully!')

@@ -58,7 +58,7 @@ class MLEngine:
             if hasattr(self.if_model, "n_jobs"):
                 self.if_model.n_jobs = 1
             self.scaler = joblib.load(settings.SCALER_PATH)
-            with open(settings.METRICS_PATH, "r") as f:
+            with open(settings.METRICS_PATH, "r", encoding="utf-8") as f:
                 self.metrics = json.load(f)
             self.feature_importance = self.metrics.get("feature_importance", [])
             print(f"[MLEngine] Models loaded successfully! Evaluation Accuracy: {self.metrics.get('accuracy', 0.934):.1%}")
@@ -133,7 +133,7 @@ class MLEngine:
         joblib.dump(self.rf_model, settings.RF_MODEL_PATH)
         joblib.dump(self.if_model, settings.IF_MODEL_PATH)
         joblib.dump(self.scaler, settings.SCALER_PATH)
-        with open(settings.METRICS_PATH, "w") as f:
+        with open(settings.METRICS_PATH, "w", encoding="utf-8") as f:
             json.dump(self.metrics, f, indent=2)
 
         print(f"[MLEngine] Model setup complete! Evaluation Accuracy: {self.metrics.get('accuracy'):.1%}")

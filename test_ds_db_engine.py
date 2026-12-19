@@ -4,17 +4,14 @@ EdgeVault E1 (Data Structures) & E2 (WAL + SQLite Persistence + Crash Recovery) 
 Verifies full fidelity with the EdgeVault reference engine while maintaining 100% ML & frontend compatibility.
 """
 import os
-import sys
 import time
 import tempfile
-from fastapi.testclient import TestClient
 
-from backend.cache import CacheNode, DoublyLinkedList, HashMap, HybridStorageCache, hybrid_cache
-from backend.wal_persistence import Wal, kv_encode, kv_decode, PState
+from backend.cache import CacheNode, HashMap, HybridStorageCache, hybrid_cache
+from backend.wal_persistence import Wal, kv_encode
 from backend.database import SessionLocal, engine
 from backend.init_db import init_database
 from backend.routers.machine_routes import (
-    get_machines,
     create_machine,
     get_machine_detail,
     add_sensor_reading,
@@ -22,12 +19,8 @@ from backend.routers.machine_routes import (
     delete_machine,
 )
 from backend.routers.storage_routes import (
-    get_cache_stats,
-    get_cache_entries,
-    trigger_cache_eviction,
     calculate_hybrid_score,
     simulate_wal_recovery,
-    get_wal_logs,
     demonstrate_storage_flow,
     get_engine_state,
     simulate_storage_delay,
@@ -35,7 +28,7 @@ from backend.routers.storage_routes import (
     simulate_engine_crash,
     recover_engine_from_wal,
 )
-from backend.routers.ml_routes import predict_telemetry, get_ml_metrics, get_dataset_records
+from backend.routers.ml_routes import predict_telemetry, get_ml_metrics
 from backend.routers.kv_routes import execute_command, KVCommandRequest
 from backend.schemas import MachineCreate, ReadingCreate, MLPredictionRequest, HybridScoreCalcRequest
 

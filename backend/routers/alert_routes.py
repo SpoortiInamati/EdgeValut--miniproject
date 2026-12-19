@@ -1,13 +1,12 @@
 import uuid
-from datetime import datetime
 from typing import Optional, List
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 
 from backend.database import get_db, utc_now
 from backend.models import Alert, ManualIssueReport, Machine, User, AuditLog
-from backend.schemas import AlertResponse, AlertCreate, ManualIssueCreate, ManualIssueResponse
+from backend.schemas import AlertResponse, ManualIssueCreate, ManualIssueResponse
 from backend.auth import get_current_user
 
 router = APIRouter(prefix="/api/alerts", tags=["Alerts & Manual Issue Reporting"])

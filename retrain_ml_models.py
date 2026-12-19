@@ -135,7 +135,7 @@ metrics = {
 joblib.dump(rf_model, os.path.join(MODELS_DIR, "rf_model.joblib"))
 joblib.dump(if_model, os.path.join(MODELS_DIR, "if_model.joblib"))
 joblib.dump(scaler, os.path.join(MODELS_DIR, "scaler.joblib"))
-with open(os.path.join(MODELS_DIR, "ml_metrics.json"), "w") as f:
+with open(os.path.join(MODELS_DIR, "ml_metrics.json"), "w", encoding="utf-8") as f:
     json.dump(metrics, f, indent=2)
 
 print(">>> Updating SQLite dataset_records table...")

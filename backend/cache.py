@@ -38,7 +38,6 @@ from backend.wal_persistence import (
     Wal,
     EventLog,
     SqliteStorageBridge,
-    SHUTDOWN_MARKER_PAYLOAD,
     kv_encode,
     kv_decode,
     now_ms,

@@ -2,10 +2,7 @@
 EdgeVault Reliability, Durability, Concurrency, Eviction, ML & Ingestion Test Suite.
 Uses isolated tmp_path storage and databases so live server files are never disturbed.
 """
-import math
 import os
-import sqlite3
-import tempfile
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -17,7 +14,6 @@ from sqlalchemy.orm import sessionmaker
 
 from backend.cache import (
     CacheCapacityError,
-    CacheNode,
     HybridStorageCache,
     LockAcquireTimeoutError,
     MachineRegistry,
@@ -28,7 +24,7 @@ from backend.cache import (
 )
 from backend.database import Base, _set_sqlite_pragmas
 from backend.ml_engine import MLEngine
-from backend.models import Alert, Machine, MachinePrediction, MachineReading
+from backend.models import Machine
 from backend.wal_persistence import EventLog, PState, SqliteStorageBridge, Wal, kv_encode
 
 

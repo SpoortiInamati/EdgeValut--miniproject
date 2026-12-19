@@ -1,14 +1,11 @@
 import os
 import json
 import pandas as pd
-from datetime import datetime, timedelta
 from backend.config import settings
 from backend.database import engine, SessionLocal, Base, ensure_schema_migrations, utc_now
 from backend.models import (
-    User, Machine, MachineReading, MachinePrediction,
-    MaintenanceRecord, Alert, ManualIssueReport, DatasetRecord
+    Machine, MachineReading, MaintenanceRecord, Alert, DatasetRecord
 )
-from backend.auth import get_password_hash
 from backend.ml_engine import ml_engine
 from backend.cache import hybrid_cache, machine_registry
 
@@ -86,7 +83,7 @@ def init_database():
             print("[InitDB] Seeding fleet machines and historical sensor readings...")
             seed_file = os.path.join(settings.BASE_DIR, "seed_data.json")
             if os.path.exists(seed_file):
-                with open(seed_file, "r") as f:
+                with open(seed_file, "r", encoding="utf-8") as f:
                     seed_data = json.load(f)
 
                 # Insert Machines
