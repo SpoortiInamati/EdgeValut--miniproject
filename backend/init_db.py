@@ -1,5 +1,6 @@
 import os
 import json
+from datetime import timedelta
 import pandas as pd
 from backend.config import settings
 from backend.database import engine, SessionLocal, Base, ensure_schema_migrations, utc_now

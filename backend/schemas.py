@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 
@@ -35,8 +35,7 @@ class UserResponse(UserBase):
     last_login: Optional[str] = None
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class TokenResponse(BaseModel):
     access_token: str
@@ -71,8 +70,7 @@ class ReadingResponse(ReadingCreate):
     fallback_used: Optional[bool] = False
     fallback_reason: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class MachineCreate(BaseModel):
     id: str
@@ -197,8 +195,7 @@ class ManualIssueResponse(BaseModel):
     resolution_notes: Optional[str]
     timestamp: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # --- Maintenance Task Schemas ---
 class TaskCreate(BaseModel):
