@@ -71,6 +71,11 @@ def get_current_user(
     db: Session = Depends(get_db),
 ) -> Optional[User]:
     if not credentials:
+        if settings.REQUIRE_AUTH:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authentication required.",
+            )
         return None
     token = credentials.credentials
     try:

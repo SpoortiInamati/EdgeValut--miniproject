@@ -33,6 +33,9 @@ jobs:
       - name: Check Python syntax
         run: python -m compileall -q backend scripts tests server.py kv_cli.py generate_data.py retrain_ml_models.py demonstrate_cache_engine.py test_backend.py test_ds_db_engine.py verify_ml_live.py
 
+      - name: Lint Python for syntax and undefined-name bugs
+        run: ruff check --select E9,F63,F7,F82 .
+
       - name: Check JavaScript syntax
         run: |
           node --check js/api.js

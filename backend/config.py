@@ -54,6 +54,7 @@ class Settings:
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
     ALLOWED_ORIGINS: List[str] = _load_allowed_origins()
+    REQUIRE_AUTH: bool = os.getenv("EDGEVAULT_REQUIRE_AUTH", "false").strip().lower() in ("1", "true", "yes")
 
     DATASET_PATH: Path = BASE_DIR / "details" / "Large_Industrial_Pump_Maintenance_Dataset.csv"
     MODELS_DIR: Path = BASE_DIR / "backend" / "models_ml"

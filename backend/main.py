@@ -1,13 +1,17 @@
+import time
+import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.cache import hybrid_cache
 from backend.config import settings
 from backend.init_db import init_database
+from backend.logging_config import configure_logging
+from backend.observability import metrics
 from backend.routers.alert_routes import router as alert_router
 from backend.routers.analytics_routes import router as analytics_router
 from backend.routers.auth_routes import router as auth_router
@@ -18,6 +22,8 @@ from backend.routers.ml_routes import router as ml_router
 from backend.routers.storage_routes import router as storage_router
 from backend.routers.supabase_routes import router as supabase_router
 from backend.routers.user_routes import router as user_router
+
+configure_logging()
 
 
 @asynccontextmanager
@@ -52,8 +58,8 @@ app.add_middleware(
 )
 
 
-class NoCacheASGIMiddleware:
-    """Adds no-cache headers at the ASGI layer without BaseHTTPMiddleware buffering."""
+class ResponseHeadersASGIMiddleware:
+    """Adds security headers, request ID, timing, no-cache headers, and request metrics."""
 
     def __init__(self, app):
         self.app = app
@@ -63,21 +69,37 @@ class NoCacheASGIMiddleware:
             await self.app(scope, receive, send)
             return
 
+        start = time.perf_counter()
+        request_id = uuid.uuid4().hex[:12]
+        status_code = 500
+
         async def send_wrapper(message):
+            nonlocal status_code
             if message["type"] == "http.response.start":
+                status_code = int(message.get("status", 500))
+                elapsed_ms = (time.perf_counter() - start) * 1000.0
                 headers = list(message.get("headers", []))
                 headers.extend([
                     (b"cache-control", b"no-cache, no-store, must-revalidate"),
                     (b"pragma", b"no-cache"),
                     (b"expires", b"0"),
+                    (b"x-content-type-options", b"nosniff"),
+                    (b"x-frame-options", b"DENY"),
+                    (b"referrer-policy", b"strict-origin-when-cross-origin"),
+                    (b"permissions-policy", b"camera=(), microphone=(), geolocation=()"),
+                    (b"x-request-id", request_id.encode("ascii")),
+                    (b"x-process-time-ms", f"{elapsed_ms:.2f}".encode("ascii")),
                 ])
                 message["headers"] = headers
             await send(message)
 
-        await self.app(scope, receive, send_wrapper)
+        try:
+            await self.app(scope, receive, send_wrapper)
+        finally:
+            metrics.record_request(status_code, (time.perf_counter() - start) * 1000.0)
 
 
-app.add_middleware(NoCacheASGIMiddleware)
+app.add_middleware(ResponseHeadersASGIMiddleware)
 
 app.include_router(auth_router)
 app.include_router(machine_router)
@@ -116,3 +138,21 @@ def health_check():
         "cache": "In-memory FNV-1a HashMap with segmented LRU",
         "ml_engine": "Random Forest + Isolation Forest (0.6R + 0.4A)",
     }
+
+
+@app.get("/metrics", include_in_schema=False, response_class=PlainTextResponse)
+def prometheus_metrics():
+    cache_stats = None
+    try:
+        cache_stats = {
+            "current_entries": hybrid_cache.size() if hasattr(hybrid_cache, "size") else None,
+            "hits": getattr(hybrid_cache, "hit_count", None),
+            "misses": getattr(hybrid_cache, "miss_count", None),
+            "evictions": getattr(hybrid_cache, "eviction_count", None),
+        }
+    except Exception:
+        cache_stats = None
+    return PlainTextResponse(
+        content=metrics.render_prometheus(cache_stats),
+        media_type="text/plain; version=0.0.4; charset=utf-8",
+    )

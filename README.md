@@ -83,6 +83,11 @@ On startup, `backend.init_db.init_database()` verifies SQLite integrity (with sn
 | `EDGEVAULT_ALLOWED_ORIGINS` | `http://localhost:5000,http://127.0.0.1:5000` | Comma-separated CORS allow-list |
 | `EDGEVAULT_HOST` | `127.0.0.1` | Bind host for `server.py` |
 | `EDGEVAULT_PORT` | `5000` | Bind port for `server.py` |
+| `EDGEVAULT_DATA_DIR` | repository root | Directory for SQLite DB, WAL, exports, and snapshots |
+| `EDGEVAULT_REQUIRE_AUTH` | `false` | Set `true` in production to return `401` when no Bearer token is provided |
+| `EDGEVAULT_AUTH_RATE_LIMIT` | `20` | Max login/register attempts per client IP per minute |
+| `EDGEVAULT_LOG_LEVEL` | `INFO` | Application log level |
+| `EDGEVAULT_LOG_FORMAT` | `text` | Log output format (`text` or `json`) |
 | `SUPABASE_PROJECT_ID` | unset | Optional Supabase project ID for user/login sync |
 | `SUPABASE_URL` | derived from project ID | Optional Supabase base URL |
 | `SUPABASE_ANON_KEY` | unset | Optional Supabase anon key |
@@ -92,7 +97,7 @@ On startup, `backend.init_db.init_database()` verifies SQLite integrity (with sn
 
 | Group | Endpoints |
 | :--- | :--- |
-| Health | `GET /health` |
+| Health & Metrics | `GET /health`, `GET /metrics` (Prometheus text format) |
 | Auth | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/change-password` |
 | Machines | `GET /api/machines`, `POST /api/machines`, `GET /api/machines/{id}`, `POST /api/machines/{id}/readings`, `GET /api/machines/{id}/history`, `DELETE /api/machines/{id}` |
 | Storage | `GET /api/storage/cache/stats`, `POST /api/storage/cache/evict`, `GET /api/storage/wal/logs` |

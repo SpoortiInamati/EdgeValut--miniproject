@@ -4,6 +4,7 @@ Provides crash-consistent Write-Ahead Logging (WAL) with CRC32 + os.fsync(),
 SQLite WAL-mode checkpointing, idempotent WAL replay, and structured event logging.
 Aligned with the EdgeVault reference engine architecture.
 """
+import logging
 import os
 import time
 import zlib
@@ -16,6 +17,8 @@ from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional, Tuple
 
 from backend.config import settings
+
+logger = logging.getLogger("edgevault.wal")
 
 
 def now_ms() -> int:
@@ -311,8 +314,8 @@ class Wal:
                 try:
                     self.f.flush()
                     self.f.close()
-                except Exception:
-                    pass
+                except OSError as exc:
+                    logger.debug("WAL close error: %s", exc)
                 self.f = None
 
     def is_open(self) -> bool:
@@ -554,8 +557,8 @@ class SqliteStorageBridge:
                 if os.path.exists(tmp_snap):
                     try:
                         os.remove(tmp_snap)
-                    except Exception:
-                        pass
+                    except OSError as rm_exc:
+                        logger.debug("Failed removing temp snapshot %s: %s", tmp_snap, rm_exc)
                 return {"ok": False, "error": str(e)}
 
     def verify_or_fallback_startup(self) -> Dict[str, Any]:
@@ -572,23 +575,23 @@ class SqliteStorageBridge:
             if self.conn is not None:
                 try:
                     self.conn.close()
-                except Exception:
-                    pass
+                except sqlite3.Error as exc:
+                    logger.debug("SQLite close error: %s", exc)
                 self.conn = None
 
             if primary_exists:
                 corrupt_bak = f"{self.path}.corrupt.{now_ms()}"
                 try:
                     os.replace(self.path, corrupt_bak)
-                except Exception:
-                    pass
+                except OSError as exc:
+                    logger.warning("Failed to quarantine corrupt DB %s: %s", self.path, exc)
             for suffix in ("-wal", "-shm"):
                 sidecar = self.path + suffix
                 if os.path.exists(sidecar):
                     try:
                         os.remove(sidecar)
-                    except Exception:
-                        pass
+                    except OSError as exc:
+                        logger.debug("Failed removing SQLite sidecar %s: %s", sidecar, exc)
 
             candidates = [("newest", self.snap_newest_path), ("previous", self.snap_previous_path)]
             newest_failed = False
@@ -627,8 +630,8 @@ class SqliteStorageBridge:
             if self.conn:
                 try:
                     self.conn.close()
-                except Exception:
-                    pass
+                except sqlite3.Error as exc:
+                    logger.debug("SQLite close error: %s", exc)
                 self.conn = None
 
     def is_open(self) -> bool:
@@ -936,8 +939,8 @@ class SqliteStorageBridge:
             except Exception as e:
                 try:
                     self.conn.rollback()
-                except Exception:
-                    pass
+                except sqlite3.Error as rb_exc:
+                    logger.debug("SQLite rollback error during apply LSN=%s: %s", lsn, rb_exc)
                 print(f"[SqliteStorageBridge] Apply error LSN={lsn}: {e}")
                 return -1
 
@@ -980,8 +983,8 @@ class SqliteStorageBridge:
             except Exception:
                 try:
                     self.conn.rollback()
-                except Exception:
-                    pass
+                except sqlite3.Error as rb_exc:
+                    logger.debug("SQLite rollback error during checkpoint alert: %s", rb_exc)
                 return False
 
     def log_events(self, events: List[Dict[str, Any]]):
@@ -995,8 +998,8 @@ class SqliteStorageBridge:
                     [(e["ts"], e["type"], e["detail"]) for e in events],
                 )
                 self.conn.commit()
-            except Exception:
-                pass
+            except sqlite3.Error as exc:
+                logger.warning("Failed to persist event batch: %s", exc)
 
     def recent_wal_rows(self, limit: int = 25) -> List[Dict[str, Any]]:
         with self.lock:

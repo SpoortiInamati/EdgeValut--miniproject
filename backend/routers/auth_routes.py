@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from backend.auth import create_access_token, get_current_user, get_password_hash, verify_password
 from backend.database import get_db
 from backend.models import AuditLog, User
+from backend.rate_limit import enforce_auth_rate_limit
 from backend.schemas import PasswordChange, TokenResponse, UserCreate, UserLogin, UserResponse
 from backend.supabase_service import supabase_service
 
@@ -35,7 +36,7 @@ def generate_next_employee_id(db: Session) -> str:
     return candidate
 
 
-@router.post("/register", response_model=TokenResponse)
+@router.post("/register", response_model=TokenResponse, dependencies=[Depends(enforce_auth_rate_limit)])
 def register(user_in: UserCreate, db: Session = Depends(get_db)):
     email_clean = user_in.email.strip().lower()
 
@@ -97,7 +98,7 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
     return {"access_token": token, "token_type": "bearer", "user": new_user}
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login", response_model=TokenResponse, dependencies=[Depends(enforce_auth_rate_limit)])
 def login(login_in: UserLogin, db: Session = Depends(get_db)):
     ident = login_in.email.strip()
 

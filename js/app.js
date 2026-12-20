@@ -59,8 +59,14 @@
     staticPreview: false
   };
 
-  // Helper: Format numbers
+  // Helper: Format numbers and escape HTML for safe DOM interpolation
   const fmt = (num, dec = 1) => Number(num).toFixed(dec);
+  const escapeHtml = (value) => String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 
   // Initialize Application
   async function init() {
