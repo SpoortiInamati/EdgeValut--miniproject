@@ -8,7 +8,7 @@ import uvicorn
 
 def main() -> None:
     host = os.getenv("EDGEVAULT_HOST", "127.0.0.1")
-    port = int(os.getenv("EDGEVAULT_PORT", "5000"))
+    port = int(os.getenv("PORT") or os.getenv("EDGEVAULT_PORT", "5000"))
     print(f"EdgeVault listening on http://{host}:{port} (docs: /docs)")
 
     uvicorn.run(

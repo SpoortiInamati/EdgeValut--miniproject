@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: edgevault
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: EDGEVAULT_SECRET_KEY
+        generateValue: true
+      - key: EDGEVAULT_DATA_DIR
+        value: /app/data
+      - key: EDGEVAULT_HOST
+        value: 0.0.0.0
+    # On paid plans, attach a persistent disk so SQLite and WAL survive restarts:
+    # disk:
+    #   name: edgevault-data
+    #   mountPath: /app/data
+    #   sizeGB: 1

@@ -60,12 +60,18 @@ python server.py
 
 Open `http://127.0.0.1:5000` for the web UI, or `http://127.0.0.1:5000/docs` for interactive OpenAPI documentation.
 
-### Docker
+### Deployment
+
+- **Live UI preview (GitHub Pages):** [https://spoortiinamati.github.io/EdgeValut--miniproject/](https://spoortiinamati.github.io/EdgeValut--miniproject/)
+  Because GitHub Pages only serves static files, it automatically detects when no FastAPI backend is reachable and offers **Explore Interactive Preview** using bundled sample data (`js/data.js`).
+- **Full-stack app (FastAPI + SQLite + WAL + ML):** Deploy via [render.yaml](render.yaml) (Render Blueprint, Docker runtime) or any Docker host using [Dockerfile](Dockerfile).
 
 ```bash
 docker build -t edgevault .
 docker run --rm -p 5000:5000 -e EDGEVAULT_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')" edgevault
 ```
+
+On cloud hosts, set `EDGEVAULT_SECRET_KEY` and `EDGEVAULT_DATA_DIR` (defaults to `/app/data` in the container). `server.py` reads the standard `PORT` environment variable automatically. Attach a persistent volume at `EDGEVAULT_DATA_DIR` if you want `edgevault.db` and `edgevault.wal` to persist across container restarts.
 
 On startup, `backend.init_db.init_database()` verifies SQLite integrity (with snapshot fallback), creates tables, loads the pre-trained joblib models under `backend/models_ml/`, and seeds sample fleet machines from `seed_data.json`. No default user accounts are pre-seeded; register an account through the UI or `POST /api/auth/register`.
 

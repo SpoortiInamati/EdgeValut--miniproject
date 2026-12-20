@@ -17,8 +17,24 @@ def _load_secret_key() -> str:
 
 
 def _load_allowed_origins() -> List[str]:
-    raw = os.getenv("EDGEVAULT_ALLOWED_ORIGINS", "http://localhost:5000,http://127.0.0.1:5000")
-    return [origin.strip() for origin in raw.split(",") if origin.strip()]
+    raw = os.getenv("EDGEVAULT_ALLOWED_ORIGINS", "").strip()
+    if raw:
+        return [origin.strip() for origin in raw.split(",") if origin.strip()]
+    origins = ["http://localhost:5000", "http://127.0.0.1:5000"]
+    render_url = os.getenv("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
+    if render_url and render_url not in origins:
+        origins.append(render_url)
+    return origins
+
+
+def _load_data_dir() -> Path:
+    raw = os.getenv("EDGEVAULT_DATA_DIR", "").strip()
+    data_dir = Path(raw).expanduser().resolve() if raw else BASE_DIR
+    data_dir.mkdir(parents=True, exist_ok=True)
+    return data_dir
+
+
+_DATA_DIR = _load_data_dir()
 
 
 class Settings:
@@ -27,10 +43,11 @@ class Settings:
     API_V1_STR: str = "/api"
 
     BASE_DIR: Path = BASE_DIR
-    DB_PATH: Path = BASE_DIR / "edgevault.db"
-    WAL_PATH: Path = BASE_DIR / "edgevault.wal"
-    EXPORT_DIR: Path = BASE_DIR / "database_exports"
-    SNAPSHOT_DIR: Path = BASE_DIR / "snapshots"
+    DATA_DIR: Path = _DATA_DIR
+    DB_PATH: Path = _DATA_DIR / "edgevault.db"
+    WAL_PATH: Path = _DATA_DIR / "edgevault.wal"
+    EXPORT_DIR: Path = _DATA_DIR / "database_exports"
+    SNAPSHOT_DIR: Path = _DATA_DIR / "snapshots"
     DATABASE_URL: str = f"sqlite:///{DB_PATH}"
 
     SECRET_KEY: str = _load_secret_key()

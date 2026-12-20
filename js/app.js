@@ -55,7 +55,8 @@
       { id: 'WAL-1093', op: 'GET', key: 'PMP-104', time: '14:28:09', status: 'CACHE_HIT', latency: '3.2ms' },
       { id: 'WAL-1092', op: 'GET', key: 'MTR-317', time: '14:28:05', status: 'SQLITE_FETCH', latency: '32.1ms' },
       { id: 'WAL-1091', op: 'PUT', key: 'PMP-102', time: '14:28:01', status: 'COMMITTED', latency: '0.5ms' }
-    ]
+    ],
+    staticPreview: false
   };
 
   // Helper: Format numbers
@@ -106,6 +107,9 @@
       loadBackendData();
     } else {
       state.currentUser = null;
+    state.staticPreview = false;
+    const banner = document.getElementById('static-preview-banner');
+    if (banner) banner.style.display = 'none';
       if (authView) authView.style.display = 'flex';
       if (appView) appView.style.display = 'none';
       switchAuthTab('login');
@@ -114,6 +118,7 @@
       const loginPwd = document.getElementById('login-password');
       if (loginEmail) loginEmail.value = '';
       if (loginPwd) loginPwd.value = '';
+      checkBackendAvailability();
     }
 
     // Close search dropdown on outside click
@@ -126,9 +131,54 @@
     });
   }
 
+  // Detect whether a live FastAPI backend is reachable; offer static preview when absent (e.g. GitHub Pages)
+  async function checkBackendAvailability() {
+    const previewBox = document.getElementById('static-preview-box');
+    if (!previewBox) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    try {
+      const resp = await fetch(`${window.location.origin}/health`, { signal: controller.signal });
+      const contentType = (resp.headers.get('content-type') || '').toLowerCase();
+      if (resp.ok && contentType.includes('application/json')) {
+        const data = await resp.json();
+        if (data && data.status === 'HEALTHY') {
+          previewBox.style.display = 'none';
+          return;
+        }
+      }
+      previewBox.style.display = 'block';
+    } catch (_) {
+      previewBox.style.display = 'block';
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function enterStaticPreview() {
+    state.staticPreview = true;
+    state.currentUser = {
+      id: 0,
+      name: 'Preview Visitor',
+      email: 'preview@edgevault.local',
+      employeeId: 'DEMO',
+      role: 'System Administrator',
+      department: 'Static Preview'
+    };
+    const authView = document.getElementById('auth-view');
+    const appView = document.getElementById('app-view');
+    const banner = document.getElementById('static-preview-banner');
+    if (authView) authView.style.display = 'none';
+    if (appView) appView.style.display = 'flex';
+    if (banner) banner.style.display = 'flex';
+    updateUserDisplay();
+    renderCurrentPage();
+    startTelemetrySimulation();
+  }
+
   // Load live data from FastAPI Backend
   async function loadBackendData() {
-    if (!window.EdgeVaultAPI) return;
+    if (!window.EdgeVaultAPI || state.staticPreview) return;
     try {
       const [machines, alerts, tasks, users, cacheStats, mlMetrics, datasetRes, walRes] = await Promise.allSettled([
         EdgeVaultAPI.getMachines(),
@@ -3785,6 +3835,9 @@ Report Prepared by EdgeVault Intelligence Autonomous Engine.
       EdgeVaultAPI.setToken('');
     }
     state.currentUser = null;
+    state.staticPreview = false;
+    const banner = document.getElementById('static-preview-banner');
+    if (banner) banner.style.display = 'none';
 
     const loginEmail = document.getElementById('login-email');
     const loginPwd = document.getElementById('login-password');
@@ -3965,6 +4018,7 @@ Report Prepared by EdgeVault Intelligence Autonomous Engine.
     switchAuthTab,
     handleRegister,
     handleLogin,
+    enterStaticPreview,
     logout,
     toggleUserDropdown,
     openNotificationsModal,

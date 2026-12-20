@@ -177,6 +177,14 @@
             </div>
           </div>
 
+          <div id="static-preview-box" style="display: none; margin-top: 18px; padding: 14px; border-radius: 12px; background: #F0EFF8; border: 1px solid #D9D2F0; font-size: 13px; color: #475569;">
+            <div style="font-weight: 600; color: #1E293B; margin-bottom: 4px;">Static Preview Mode</div>
+            <div style="margin-bottom: 10px;">Live FastAPI backend is unavailable on this host. Browse the dashboard using bundled sample data.</div>
+            <button type="button" class="btn-primary-pastel" onclick="EdgeVaultApp.enterStaticPreview()">
+              <span>Explore Interactive Preview</span>
+            </button>
+          </div>
+
 
 
         </div>
@@ -308,6 +316,11 @@
           </div>
         </header>
 
+        <div id="static-preview-banner" style="display: none; margin: 12px 24px 0; padding: 10px 14px; border-radius: 10px; background: #FEF3C7; border: 1px solid #FDE68A; color: #92400E; font-size: 12.5px; justify-content: space-between; align-items: center; gap: 12px;">
+          <span><strong>Static Preview:</strong> Showing bundled sample data (no live FastAPI backend connected).</span>
+          <a href="https://github.com/SpoortiInamati/EdgeValut--miniproject#quick-start" target="_blank" rel="noopener" style="color: #92400E; font-weight: 600; text-decoration: underline; white-space: nowrap;">Run full stack</a>
+        </div>
+
         <!-- Dynamic Page View Container -->
         <div id="page-container" class="page-container">
           <!-- Dynamically populated by EdgeVaultApp.renderCurrentPage() -->
@@ -320,8 +333,8 @@
   </div>
 
   <!-- Data and Application Code -->
-  <script src="js/api.js?v=2.8.0"></script>
-  <script src="js/data.js?v=2.8.0"></script>
-  <script src="js/app.js?v=2.8.0"></script>
+  <script src="js/api.js?v=2.9.0"></script>
+  <script src="js/data.js?v=2.9.0"></script>
+  <script src="js/app.js?v=2.9.0"></script>
 </body>
 </html>
